@@ -11,6 +11,6 @@ const estante = `<div class="est" aria-hidden="true"><u class="arco"></u><u clas
 let h = ler('src/index.html', 'utf8'); for (const [k, v] of [['/*CSS*/', css], ['<!--CV-->', curriculo()], ['<!--ESTANTE-->', estante], ['<!--ICONE-->', 'data:image/svg+xml;base64,' + ler('public/favicon.svg').toString('base64')], ['/*JS*/', js]]) h = h.replace(k, () => v);
 mkdirSync('dist', { recursive: true }); cpSync('public', 'dist', { recursive: true });
 // O cartão de compartilhamento exige endereço absoluto. O fluxo do GitHub Pages informa SITE_URL.
-const site = (process.env.SITE_URL || '').replace(/\/$/, '');
+const site = (process.env.SITE_URL || '').replace(/\/$/, '').replace(/^http:/, 'https:');
 h = h.replace('<!--SITE-->', () => /^https?:\/\/[^\s"<>]+$/.test(site) ? `<link rel="canonical" href="${site}/"><meta property="og:url" content="${site}/"><meta property="og:image" content="${site}/cartao.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:alt" content="Salão de uma biblioteca circular em 3D, com vitrais e livros flutuando, e o nome Bárbara Conte"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : '');
  writeFileSync('dist/index.html', h); console.log('dist/index.html', (h.length / 1024 | 0) + ' KB');
