@@ -1,0 +1,17 @@
+{
+  "name": "barbara-conte-biblioteca",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/literata": "^5.3.1",
+    "@fontsource/gloock": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "three": "^0.170.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
