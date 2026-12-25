@@ -198,9 +198,9 @@ export function paginas(l) {
   const nova = () => { pags.push([]); y = topo; };
   const por = (blocos) => blocos.forEach(([t, a, b], bi) => {
     if (t === 'quebra') return void (y > topo && nova());
-    if (t === 'junto') { // grupo opcional: só entra se couber inteiro, pois a linha do tempo já traz a mesma informação
+    if (t === 'junto') { // grupo opcional: só entra se couber inteiro, para não abrir página nova
       const h = a.reduce((s, [k, x]) => { const e = estilos[k]; med.font = e.f; return s + e.antes + e.a * quebrar(med, x, PW - 2 * M - e.r).length; }, 0);
-      if (y + h <= fim) por(a); return;
+      if (y + Math.max(h, 310) <= fim) por(a); return;
     }
     if (t === 'tempo' && y > topo) nova();
     if (altura[t]) { if (y + altura[t] > fim) nova(); pags.at(-1).push({ t, a, b, y }); y += altura[t]; return; }

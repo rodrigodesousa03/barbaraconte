@@ -38,6 +38,6 @@ const X = {
 export function blocosDoLivro(l) {
   const eu = linhaDoTempo.find(x => x.id === l.id), out = [...l.blocos, ...(X[l.id] ?? [])];
   if (eu) { const jun = linhaDoTempo.filter(x => x !== eu && x.a[0] <= eu.a[1] && x.a[1] >= eu.a[0]); if (jun.length) out.push(['junto', [['h', 'Nos mesmos anos'], ...jun.map(x => ['li', `${x.f ? x.l.titulo : x.nome + ': ' + x.l.titulo}, ${x.l.periodo.replace('Desde', 'desde')}`])]]); }
-  if (eu || l.id === 'resumo') out.push(['tempo', l.id]);
+  if (l.id === 'resumo') out.push(['tempo', l.id]); // só no Prólogo: repetida em cada livro, cansava
   return out;
 }
