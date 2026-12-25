@@ -7,6 +7,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { capitulos } from './content.js';
 import { construir, matVao, VAOS } from './biblioteca.js';
 import { W, H } from './livro.js';
+import { folga } from './folga.js';
 import { carregarCapas } from './capas.js';
 import { carregarLogos } from './logos.js';
 import { carregarDiplomas, diplomas } from './diplomas.js';
@@ -26,15 +27,28 @@ async function iniciar() {
   await Promise.all([carregarCapas(), carregarLogos(), carregarDiplomas()]); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 80))); // deixa a abertura pintar antes do trabalho pesado
   const canvas = $('#cena');
   const rd = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  rd.toneMapping = THREE.ACESFilmicToneMapping; rd.toneMappingExposure = 1.05; rd.shadowMap.enabled = true; rd.shadowMap.type = THREE.PCFSoftShadowMap; rd.shadowMap.autoUpdate = false;
-  const bib = construir(capitulos, toque), { cena, destaque } = bib;
+  rd.debug.checkShaderErrors = false; rd.toneMapping = THREE.ACESFilmicToneMapping; rd.toneMappingExposure = 1.05; rd.shadowMap.enabled = true; rd.shadowMap.type = THREE.PCFSoftShadowMap; rd.shadowMap.autoUpdate = false;
+  const bib = await construir(capitulos, toque), { cena, destaque } = bib;
   const cam = new THREE.PerspectiveCamera(50, 1, .05, 60); cena.add(cam);
   const luzLivro = new THREE.PointLight('#fff0d8', 0, 4, 1.6); luzLivro.position.set(-.5, .75, .1); cam.add(luzLivro);
   const veu = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshBasicMaterial({ color: '#060405', transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false })); veu.renderOrder = 50; veu.visible = false; cam.add(veu);
-  bib.passo(0); rd.shadowMap.needsUpdate = true;
-  { const pm = new THREE.PMREMGenerator(rd); const e = pm.fromScene(cena, .03, .1, 60, { position: new THREE.Vector3(0, 3.2, 3) }); cena.environment = e.texture; cena.environmentIntensity = .7; }
-
+  bib.passo(0);
+  // um ambiente vazio já deixa os materiais na forma final: cada programa é compilado uma única vez, em segundo plano
+  const pm = new THREE.PMREMGenerator(rd), vazio = pm.fromScene(new THREE.Scene()); cena.environment = vazio.texture; cena.environmentIntensity = .7;
   const alvo = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+  // espera a placa de vídeo terminar o que já recebeu, sem bloquear a página
+  const gl = rd.getContext(), assentar = async () => { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); const t = performance.now(); do await folga(0); while (gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED && performance.now() - t < 3000); gl.deleteSync(f); };
+  const compilar = async (c, destino) => { await folga(0); rd.setRenderTarget(destino); const p = rd.compileAsync(c, cam); rd.setRenderTarget(null); await p; await folga(0); };
+  await compilar(cena, alvo);
+  { const ts = new Set(); cena.traverse(o => { for (const m of [o.material].flat()) if (m) for (const c of ['map', 'metalnessMap', 'roughnessMap', 'emissiveMap']) if (m[c]?.image) ts.add(m[c]); }); for (const t of ts) { rd.initTexture(t); await folga(4); } } await assentar();
+  { // primeiro desenho de cada peça num alvo mínimo, algumas por quadro: envia a geometria e prepara a placa de vídeo sem engasgar
+    const os = [], vistos = new Set(); cena.traverse(o => { if (o.isMesh || o.isPoints) { os.push([o, o.layers.mask, o.frustumCulled]); o.layers.set(5); o.frustumCulled = false; } });
+    const tipo = ({ material: m, isInstancedMesh: i, isPoints: p }) => [m.type, !!m.map, !!m.emissiveMap, !!m.metalnessMap, m.transparent, m.side, !!i, !!p, m.vertexColors].join();
+    for (const [o, m] of os) { const t = tipo(o), novo = !vistos.has(t); vistos.add(t); o.layers.mask = m; rd.setRenderTarget(alvo); rd.render(cena, cam); rd.setRenderTarget(null); o.layers.set(5); await (novo ? assentar() : folga(5)); }
+    for (const [o, m, f] of os) { o.layers.mask = m; o.frustumCulled = f; } await assentar();
+    rd.shadowMap.needsUpdate = true; rd.setRenderTarget(alvo); rd.render(cena, cam); rd.setRenderTarget(null); await folga(0); }
+  { const e = pm.fromScene(cena, .03, .1, 60, { position: new THREE.Vector3(0, 3.2, 3) }); cena.environment = e.texture; vazio.dispose(); pm.dispose(); await folga(0); }
+
   const cp = new EffectComposer(rd, alvo); cp.addPass(new RenderPass(cena, cam));
   // um único pixel inválido (NaN/Inf) viraria um bloco preto depois do bloom: troca pelos vizinhos válidos antes disso
   const limpar = new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
@@ -42,6 +56,8 @@ async function iniciar() {
   const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .2, .55, 1.1); cp.addPass(bloom); cp.addPass(new OutputPass());
   const fim = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, f: { value: 1 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader: 'uniform sampler2D tDiffuse;uniform float t,f;varying vec2 u;float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23))+t)*43758.5);}void main(){vec3 c=texture2D(tDiffuse,u).rgb;vec2 q=u-.5;c*=mix(1.,1.-smoothstep(.3,.95,length(q)),.6*f);c+=(h(gl_FragCoord.xy)-.5)*.022*f;gl_FragColor=vec4(c,1.);}' }); cp.addPass(fim);
+  { const post = (ms) => { const c = new THREE.Scene(), g = new THREE.PlaneGeometry(2, 2); for (const m of ms) if (m) c.add(new THREE.Mesh(g, m)); return c; };
+    await compilar(post([limpar.material, bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial, bloom.blendMaterial]), alvo); await compilar(post([fim.material]), null); }
 
   // ---------- poses ----------
   let vw = 1, vh = 1, retrato = false, dpr = Math.min(devicePixelRatio, toque ? 1.75 : 2), fraco = false; const dprBase = dpr;
@@ -156,7 +172,7 @@ async function iniciar() {
   const naEstante = (e) => { const ls = destaque[cap]; if (!Array.isArray(ls) || viagem) return null; return acerto(e).intersectObjects(ls.map(l => l.alvo), false)[0]?.object.userData.livro ?? null; };
   // estante clicada: vai direto a ela; nos vãos sem seção, segue para o lado do clique
   const vaoEm = (e) => {
-    if (viagem || livro) return null; const u = acerto(e).intersectObjects(bib.vaos, false)[0]?.object.userData; if (!u) return null;
+    if (livro || (viagem && cap !== 'inicio')) return null; const u = acerto(e).intersectObjects(bib.vaos, false)[0]?.object.userData; if (!u) return null;
     if (u.cap) return u.cap === cap ? null : u.cap;
     if (VAOS[cap] === undefined) return null; const n = bib.vaos.length, d = (VAOS[cap] - u.i + n) % n, id = ordem[ordem.indexOf(cap) + (d <= n / 2 ? 1 : -1)]; return VAOS[id] === undefined ? null : id;
   };
@@ -233,7 +249,7 @@ async function iniciar() {
     // máquinas lentas: reduz a resolução, em até dois passos
     if (++quadros > 40 && bruto < .5) { lentos = bruto > .034 ? lentos + 1 : Math.max(0, lentos - 1); if (lentos > 45 && dpr > .8) { fraco = true; dpr = Math.max(.8, dpr * .72); lentos = 0; quadros = 0; medir(); } }
   }
-  rd.compile(cena, cam); quadro(performance.now());
+  for (let i = 0; i < 3; i++) { quadro(performance.now()); await folga(0); }
   if (!calmo) await new Promise(r => setTimeout(r, Math.max(0, 3500 - performance.now()))); // tempo mínimo para a estante se completar
   ant = performance.now(); document.body.classList.add('pronto'); setTimeout(() => $('#espera').remove(), 1500);
   ir(primeira && ordem.includes(primeira) ? primeira : 'inicio', primeira ? 2.5 : 5.2);

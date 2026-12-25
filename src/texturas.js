@@ -12,7 +12,7 @@ export const entre = (a, b) => a + rnd() * (b - a);
 
 export function tela(w, h, desenhar, { srgb = true, repetir = false } = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
-  desenhar(c.getContext('2d'), w, h);
+  desenhar(c.getContext('2d', { willReadFrequently: true }), w, h); // desenha na CPU, aos poucos, sem entupir a placa de vídeo durante a abertura
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   if (repetir) t.wrapS = t.wrapT = THREE.RepeatWrapping;

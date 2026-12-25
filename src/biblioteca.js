@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as tx from './texturas.js';
 import { Quadro } from './quadro.js';
+import { folga } from './folga.js';
 import { Livro, W, H } from './livro.js';
 const { rnd, entre } = tx;
 
@@ -11,7 +12,7 @@ const PRAT = [.95, 1.62, 2.72, 3.36, 4.0], ANDAR2 = 5.3;
 export const VAOS = { experiencia: 0, publicacoes: 10, formacao: 8, diplomas: 7, idiomas: 6, contato: 3 };
 export const matVao = (i, y = 0) => { const a = i * 2 * Math.PI / N; return new THREE.Matrix4().makeRotationY(a).setPosition(-Math.sin(a) * R, y, -Math.cos(a) * R); };
 
-export function construir(capitulos, leve) {
+export async function construir(capitulos, leve) {
   const cena = new THREE.Scene(); cena.background = new THREE.Color('#07080b'); cena.fog = new THREE.FogExp2('#120d0b', .012);
   const mad = tx.madeira();
   const S = (o) => new THREE.MeshStandardMaterial(o);
@@ -61,6 +62,7 @@ export function construir(capitulos, leve) {
   for (let i = 0; i < N; i++) {
     const cap = Object.keys(VAOS).find(k => VAOS[k] === i);
     for (const andar of [0, 1]) {
+      await folga();
       const b = matVao(i, andar ? ANDAR2 : 0), alt = andar ? 4.0 : 5, mola = andar ? 2.9 : 3.72, topo = andar ? 3.7 : 4.68;
       const p = arco(alt, LV, mola, topo, .16); add('madeira', p, b.clone().multiply(T(0, 0, -.08)));
       add('ouro', moldura(LV, mola, topo, .028), b.clone().multiply(T(0, 0, .09)));
@@ -86,29 +88,29 @@ export function construir(capitulos, leve) {
         box('madeira', LV, 1.2, .1, 0, .6, -.13, b); box('madeira', LV, .06, .16, 0, 1.22, -.1, b); box('ouro', LV, .012, .012, 0, 1.2, -.015, b);
         for (let k = 0; k < 4; k++) { const x = (k - 1.5) * LV / 4; box('escura', LV / 4 - .1, .86, .02, x, .6, -.075, b); box('madeira', LV / 4 - .22, .74, .03, x, .6, -.065, b); }
         const D = [.76, .55], C = [.46, .34], lugar = [[0, 2.96, D], [-.88, 2.96, D], [.88, 2.96, D], [-.44, 2.29, D], [.44, 2.29, D], [-1.135, 2.4, C], [1.135, 2.4, C], [-.55, 1.72, C], [0, 1.72, C], [.55, 1.72, C]];
-        destaque.diplomas = capitulos.find(c => c.id === cap).livros.map((d, q) => { const [x, y, [w, h]] = lugar[q], L = new Quadro(d, w, h);
-          L.casa = b.clone().multiply(T(x, y, -.09)); L.fora = new THREE.Vector3(0, 0, 1).transformDirection(b); L.g.applyMatrix4(L.casa); cena.add(L.g); return L; });
+        destaque.diplomas = []; for (const [q, d] of capitulos.find(c => c.id === cap).livros.entries()) { await folga(); const [x, y, [w, h]] = lugar[q], L = new Quadro(d, w, h);
+          L.casa = b.clone().multiply(T(x, y, -.09)); L.fora = new THREE.Vector3(0, 0, 1).transformDirection(b); L.g.applyMatrix4(L.casa); cena.add(L.g); destaque.diplomas.push(L); }
         placa(cap, b, 3.5, -.08); box('ouro', 2.1, .035, .06, 0, 3.7, -.03, b); box('luzSuave', 2.0, .012, .03, 0, 3.68, -.03, b); continue;
       }
       if (!andar) { // armário
         box('madeira', LV, .9, .66, 0, .45, -.42, b);
         for (let k = 0; k < 4; k++) { const x = (k - 1.5) * LV / 4; box('escura', LV / 4 - .1, .66, .02, x, .46, -.085, b); box('madeira', LV / 4 - .22, .54, .03, x, .46, -.075, b); add('ouro', new THREE.SphereGeometry(.022, 8, 6), b.clone().multiply(T(x + (k % 2 ? -1 : 1) * (LV / 8 - .08), .5, -.05))); }
       }
-      prats.forEach((y, k) => {
+      for (const [k, y] of prats.entries()) {
         box('madeira', LV, .045, .68, 0, y - .022, -.4, b); box('ouro', LV, .012, .012, 0, y - .022, -.055, b);
         const especial = cap && !andar && k === 1;
-        if (!especial) return fileira(b, -LV / 2 + .05, LV / 2 - .05, y, k === 1 && !andar ? .6 : .36, k === 1 && !andar ? .92 : .54);
+        if (!especial) { fileira(b, -LV / 2 + .05, LV / 2 - .05, y, k === 1 && !andar ? .6 : .36, k === 1 && !andar ? .92 : .54); continue; }
         const lista = capitulos.find(c => c.id === cap).livros, E = 1.1, gap = .035;
         const esp = lista.map((_, q) => .155 + (q * 37 % 5) * .01), tot = esp.reduce((a, e) => a + e * E + gap, -gap); let x = -tot / 2;
-        destaque[cap] = lista.map((d, q) => {
+        destaque[cap] = []; for (const [q, d] of lista.entries()) { await folga();
           const L = new Livro(d, esp[q], E); L.casa = b.clone().multiply(T(x, y + H * E / 2, -.03, 0, Math.PI / 2)); x += esp[q] * E + gap;
-          L.fora = new THREE.Vector3(0, 0, 1).transformDirection(b); L.g.applyMatrix4(L.casa); L.g.scale.setScalar(E); cena.add(L.g); return L;
-        });
+          L.fora = new THREE.Vector3(0, 0, 1).transformDirection(b); L.g.applyMatrix4(L.casa); L.g.scale.setScalar(E); cena.add(L.g); destaque[cap].push(L);
+        }
         for (const s of [-1, 1]) { box('ouro', .03, .5, .4, s * (tot / 2 + .05), y + .25, -.25, b); box('ouro', .2, .02, .4, s * (tot / 2 + .15), y + .01, -.25, b); }
         fileira(b, -LV / 2 + .05, -tot / 2 - .28, y, .6, .9); fileira(b, tot / 2 + .28, LV / 2 - .05, y, .6, .9);
         box('ouro', 2.1, .035, .06, 0, y + 1.055, -.03, b); box('luzSuave', 2.0, .012, .03, 0, y + 1.036, -.03, b);
         placa(cap, b, y + 1.19, .015);
-      });
+      }
     }
     // janelas altas
     const j = matVao(i, 9.6); add('madeira', arco(3.0, 2.7, 1.6, 2.65, .3), j.clone().multiply(T(0, 0, -.2))); add('ouro', moldura(2.7, 1.6, 2.65, .035), j.clone().multiply(T(0, 0, .11)));
@@ -168,7 +170,7 @@ export function construir(capitulos, leve) {
   lp.ouro.push(new THREE.CylinderGeometry(.025, .025, 5.4, 6).translate(0, 5, 0).toNonIndexed(), new THREE.SphereGeometry(.17, 16, 12).translate(0, 2.4, 0).toNonIndexed());
   for (const k in lp) lustre.add(new THREE.Mesh(mergeGeometries(lp[k]), M[k])); lustre.position.y = 9.1; cena.add(lustre);
 
-  for (const k in partes) { const m = new THREE.Mesh(mergeGeometries(partes[k]), M[k]); m.receiveShadow = true; m.castShadow = !k.startsWith('luz'); cena.add(m); }
+  for (const k in partes) { await folga(); const m = new THREE.Mesh(mergeGeometries(partes[k]), M[k]); m.receiveShadow = true; m.castShadow = !k.startsWith('luz'); cena.add(m); }
 
   // livros de fundo
   const frente = new THREE.CylinderGeometry(.5, .5, 1, 6, 1, true, -Math.PI / 2, Math.PI).toNonIndexed(); frente.scale(1, 1, .16).translate(0, .5, 0);
