@@ -9,6 +9,8 @@ Currículo interativo em forma de biblioteca 3D. O site é estático: `npm run b
 - Capas reais das publicações: `src/capas/` e `src/capas.js`
 - E-mail e links da ficha de contato: `src/index.html` (e `pessoa`, em `src/content.js`)
 
+O `llms.txt` (currículo em texto para assistentes de IA) é gerado no build a partir de `src/content.js`.
+
 Depois de editar, rode `npm install` (só na primeira vez) e `npm run build`.
 
 ## Publicar no GitHub Pages

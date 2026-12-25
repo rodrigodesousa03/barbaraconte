@@ -1,5 +1,5 @@
 // Gera dist/index.html: um arquivo só, com 3D, fontes e texto embutidos. Abre com dois cliques ou em qualquer hospedagem.
-import { build } from 'esbuild'; import { readFileSync as ler, writeFileSync, mkdirSync, cpSync } from 'node:fs'; import { curriculo } from './src/texto.js';
+import { build } from 'esbuild'; import { readFileSync as ler, writeFileSync, mkdirSync, cpSync } from 'node:fs'; import { curriculo, llms } from './src/texto.js';
 const f = (p) => 'data:font/woff2;base64,' + ler('node_modules/' + p).toString('base64');
 const face = (n, p, w = 400) => `@font-face{font-family:"${n}";src:url(${f(p)}) format("woff2");font-weight:${w};font-display:swap}`;
 const css = face('Gloock', '@fontsource/gloock/files/gloock-latin-400-normal.woff2') + face('Literata Variable', '@fontsource-variable/literata/files/literata-latin-wght-normal.woff2', '200 900') + ler('src/estilo.css', 'utf8');
@@ -13,4 +13,4 @@ mkdirSync('dist', { recursive: true }); cpSync('public', 'dist', { recursive: tr
 // O cartão de compartilhamento exige endereço absoluto. O fluxo do GitHub Pages informa SITE_URL.
 const site = (process.env.SITE_URL || '').replace(/\/$/, '').replace(/^http:/, 'https:');
 h = h.replace('<!--SITE-->', () => /^https?:\/\/[^\s"<>]+$/.test(site) ? `<link rel="canonical" href="${site}/"><meta property="og:url" content="${site}/"><meta property="og:image" content="${site}/cartao.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:alt" content="Salão de uma biblioteca circular em 3D, com vitrais e livros flutuando, e o nome Bárbara Conte"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : '');
- writeFileSync('dist/index.html', h); console.log('dist/index.html', (h.length / 1024 | 0) + ' KB');
+writeFileSync('dist/index.html', h); writeFileSync('dist/llms.txt', llms(site)); console.log('dist/index.html', (h.length / 1024 | 0) + ' KB');
