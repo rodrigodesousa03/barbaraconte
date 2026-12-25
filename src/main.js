@@ -109,8 +109,8 @@ async function iniciar() {
     const alvo = id === 'diplomas' ? Math.min(devicePixelRatio, toque ? 2.5 : 2) : dprBase; if (!fraco && alvo !== dpr) { dpr = alvo; tela3d(); }
     partir(id, dur); dicas();
   }
-  // teclado: setas laterais trocam de estante ou de página; verticais escolhem o livro; Enter abre; Esc guarda; 1 a 7 vão direto
-  const dicas = () => { const t = livro?.quadro ? [['← →', 'quadros'], ['Enter', 'virar'], ['Esc', 'guardar']] : livro ? [['← →', 'páginas'], ['Esc', 'guardar']] : ehVista(cap) ? [['← →', 'janelas'], ['Esc', 'salão']] : cap === 'inicio' ? [['Enter', 'entrar'], ['1 a 7', 'seções']] : cap === 'contato' ? [['↑ ↓', 'links'], ['Enter', 'tocar o sino']] : cap === 'prologo' ? [['Enter', 'abrir o livro'], ['← →', 'estantes']] : [['← →', 'estantes'], ['↑ ↓', cap === 'diplomas' ? 'quadros' : 'livros'], ['Enter', 'abrir']];
+  // teclado: setas laterais trocam de estante ou de página; verticais escolhem o livro; Enter abre; G ou Esc guarda; 1 a 7 vão direto
+  const dicas = () => { const t = livro?.quadro ? [['← →', 'quadros'], ['Enter', 'virar'], ['G', 'guardar']] : livro ? [['← →', 'páginas'], ['G', 'guardar']] : ehVista(cap) ? [['← →', 'janelas'], ['Esc', 'salão']] : cap === 'inicio' ? [['Enter', 'entrar'], ['1 a 7', 'seções']] : cap === 'contato' ? [['↑ ↓', 'links'], ['Enter', 'tocar o sino']] : cap === 'prologo' ? [['Enter', 'abrir o livro'], ['← →', 'estantes']] : [['← →', 'estantes'], ['↑ ↓', cap === 'diplomas' ? 'quadros' : 'livros'], ['Enter', 'abrir']];
     $('#dicas').replaceChildren(...t.map(([k, n]) => { const s = document.createElement('span'), b = document.createElement('kbd'); b.textContent = k; s.append(b, ' ' + n); return s; })); };
   nav.onclick = (e) => { const a = e.target.closest('a'); if (a) { e.preventDefault(); ir(a.hash.slice(1)); } };
   $('#marca').onclick = (e) => { e.preventDefault(); ir('inicio'); }; $('#entrar').onclick = () => ir('prologo');
@@ -214,6 +214,7 @@ async function iniciar() {
     const lado = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[k], vert = { ArrowDown: 1, ArrowUp: -1 }[k];
     if (lado) { e.preventDefault(); livro ? folhear(lado) : passoCap(lado); }
     else if (vert) { e.preventDefault(); livro ? folhear(vert) : cap === 'inicio' ? passoCap(vert) : escolher(vert); }
+    else if (/^g$/i.test(k)) { if (livro) guardar(); }
     else if (k === 'Escape') { if (livro) guardar(); else if (cap !== 'inicio') ir('inicio'); }
     else if (k === 'Home' && !livro) { e.preventDefault(); ir('inicio'); }
     else if (/^[1-7]$/.test(k)) ir(ordem[+k]);
