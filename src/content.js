@@ -186,3 +186,18 @@ export const capitulos = [
   },
   { id: 'contato', nav: 'Contato', titulo: 'Contato', texto: 'A ficha está no arquivo, na gaveta de letra C.', livros: [] },
 ];
+
+// Parede de diplomas: um quadro por curso. O verso dos cinco diplomas repete o conteúdo do livro correspondente em Formação.
+{
+  const f = capitulos.find(c => c.id === 'formacao'), graus = [['doutorado', 'Doutorado', 'IDP'], ['mestrado', 'Mestrado', 'ESPM'], ['mba', 'MBA', 'ESPM'], ['letras', 'Letras', 'Claretiano'], ['publicidade', 'Publicidade', 'ESPM']];
+  const curso = (id, lombada, titulo, curto, sub, horas, periodo) => ({ id, lombada, titulo, curto, sub, periodo, cor: '#23263a', curso: true, blocos: [['h', 'Curso'], ['p', `*${titulo}*`], ['h', 'Instituição'], ['p', sub], ['h', 'Carga horária'], ['p', `${horas} horas`]] });
+  const EGOV = 'Escola de Governo do Distrito Federal', ENAP = 'Escola Nacional de Administração Pública';
+  capitulos.splice(capitulos.indexOf(f) + 1, 0, {
+    id: 'diplomas', nav: 'Diplomas', titulo: 'Diplomas e cursos', texto: 'Dez quadros na parede. Escolha um para ver de perto e vire para ler o verso.',
+    livros: [
+      ...graus.map(([id, lombada, curto]) => ({ ...f.livros.find(l => l.id === id), id: 'q-' + id, logo: id, lombada, curto })),
+      curso('q-libras', 'Libras', 'Comunicando em Libras', 'EGOV-DF', EGOV, 40, '2023'), curso('q-etica', 'Ética', 'Ética: uma questão de escolha', 'EGOV-DF', EGOV, 20, '2022'),
+      curso('q-dados', 'Análise de Dados', 'Análise de Dados como Suporte à Tomada de Decisão', 'ENAP', ENAP, 30, '2021'), curso('q-equilibrio', 'Equilíbrio Fiscal', 'Equilíbrio Fiscal', 'ENAP', ENAP, 40, '2020'), curso('q-orcamento', 'Orçamento Público', 'Básico em Orçamento Público', 'ENAP', ENAP, 30, '2020'),
+    ],
+  });
+}

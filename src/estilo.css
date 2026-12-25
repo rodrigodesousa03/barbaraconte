@@ -48,6 +48,14 @@ body:is([data-cap=inicio],[data-cap=contato],.lendo) #painel,body:not([data-cap=
 #leitor button{min-height:46px;padding:0 18px;border-radius:3px;background:rgba(246,234,210,.13)}#leitor button:hover:not(:disabled){background:rgba(246,234,210,.26)}#leitor button:disabled{opacity:.35;cursor:default}
 #l-pag{min-width:11.5em;text-align:center;font-variant-numeric:tabular-nums}
 #rotulo{position:fixed;left:0;top:0;max-width:260px;padding:8px 13px;background:var(--papel);color:var(--preto);border-radius:3px;font-size:15px;line-height:1.35;pointer-events:none;z-index:5}
+#dicas{position:fixed;right:clamp(18px,4vw,56px);bottom:28px;display:none;gap:18px;font-size:15px;color:var(--mudo);z-index:2;pointer-events:none}
+#dicas kbd{font:600 14px/1 var(--x);color:var(--tinta);border:1px solid rgba(246,234,210,.4);border-radius:3px;padding:3px 7px;margin-right:3px;background:rgba(20,12,8,.7)}
+@media(hover:hover) and (pointer:fine) and (min-width:1240px){#dicas{display:flex}}
+#vizinhas{position:fixed;right:clamp(18px,4vw,56px);bottom:84px;display:flex;gap:8px;z-index:2;transition:opacity .4s}
+#vizinhas button{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 18px;border-radius:3px;background:rgba(20,12,8,.82);font-size:17px;transition:background .2s}#vizinhas button:hover{background:rgba(70,38,22,.95)}
+#v-prox{flex-direction:row-reverse}#vizinhas svg{width:22px;height:22px;fill:none;stroke:var(--caneta);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.lendo #vizinhas{opacity:0;visibility:hidden}.lendo #dicas{bottom:auto;top:28px}
+@media(min-aspect-ratio:95/100){[data-cap=diplomas] #p-lista{display:grid;grid-template-columns:1fr 1fr;column-gap:22px}}
 .voz{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #espera{position:fixed;inset:0;overflow:hidden;z-index:9;display:grid;place-content:center;justify-items:center;gap:26px;background:radial-gradient(circle at 50% 42%,#2a1710,var(--noite) 62%);transition:opacity .9s .1s,transform 1.2s cubic-bezier(.6,0,.8,.4),visibility 0s 1.2s}
 .pronto #espera{opacity:0;transform:scale(2.6);visibility:hidden;pointer-events:none}
@@ -71,6 +79,7 @@ body:is([data-cap=inicio],[data-cap=contato],.lendo) #painel,body:not([data-cap=
 #texto p{margin:0 0 10px}#texto ul{margin:6px 0;padding-left:1.1em}#texto li{margin:5px 0}#texto em{font-style:normal;font-weight:650}
 #texto .ls{list-style:none;padding:0}#texto .ls li{padding:9px 0;border-bottom:1px solid #d9c9a8}#texto .ls strong,#texto .ls span{display:block}#texto .ls strong{font-weight:600}
 @media(max-aspect-ratio:95/100){
+ #vizinhas{left:18px;right:18px;bottom:auto;top:46%;justify-content:space-between}#vizinhas button{min-height:44px;padding:0 13px;font-size:16px}#v-prox{margin-left:auto}[data-cap=contato] #vizinhas{top:37%}[data-cap=prologo] #vizinhas{top:55%}
  #s-cap{background:linear-gradient(0deg,rgba(11,8,7,.97) 26%,rgba(11,8,7,.75) 42%,transparent 60%)}
  .lado{top:auto;bottom:78px;width:auto;right:clamp(18px,4vw,56px);max-height:46vh}
  #hero{bottom:92px}h1{font-size:clamp(58px,20vw,150px)}
@@ -83,6 +92,8 @@ body:is([data-cap=inicio],[data-cap=contato],.lendo) #painel,body:not([data-cap=
 }
 @media(max-height:820px) and (min-aspect-ratio:95/100){.lado{top:72px;bottom:78px}.lado h2{font-size:42px;margin-bottom:8px}.lado p{margin-bottom:10px;font-size:16px}#p-lista button:not(.cta){padding:2px 0 4px}#p-lista strong{font-size:18px}#p-lista span{font-size:14px}.cartao h2{font-size:38px;margin-bottom:26px}}
 @media(max-height:560px){.lado{top:64px;bottom:66px}#hero{bottom:70px}h1{font-size:64px}#nav{padding-bottom:4px}}
-@media(prefers-reduced-motion:reduce){#espera *{animation:none!important}#espera p span:nth-child(3){opacity:1}.pronto #espera{transform:none}*{transition-duration:.01s!important;transition-delay:0s!important}}
+@media(prefers-reduced-motion:reduce){#espera *{animation:none!important}#espera p span:nth-child(3){opacity:1}.pronto #espera{transform:none}*{transition:none!important}}
 @media print{html,body{height:auto;overflow:visible;background:#fff}body>*:not(#texto){display:none!important}#texto{display:block!important;position:static;width:auto;height:auto;background:#fff;overflow:visible}#fechar-texto{display:none}}
 @media(max-width:760px) and (min-aspect-ratio:95/100){#leitor{gap:6px;font-size:15px}#leitor button,#l-link{padding:0 10px}#l-pag{min-width:0;padding:0 4px}}
+
+.lendo :is(.lado,#vizinhas,#nav,#topo),.lendo :is(.lado,#vizinhas,#nav,#topo) *{pointer-events:none}

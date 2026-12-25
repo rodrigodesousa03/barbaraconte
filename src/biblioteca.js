@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as tx from './texturas.js';
+import { Quadro } from './quadro.js';
 import { Livro, W, H } from './livro.js';
 const { rnd, entre } = tx;
 
 export const R = 8, N = 12, LARG = 2 * R * Math.tan(Math.PI / N);
 const PRAT = [.95, 1.62, 2.72, 3.36, 4.0], ANDAR2 = 5.3;
-export const VAOS = { experiencia: 0, publicacoes: 2, formacao: 4, idiomas: 6, contato: 9 };
+// a ordem cresce para a direita de quem olha do centro do salão
+export const VAOS = { experiencia: 0, publicacoes: 10, formacao: 8, diplomas: 7, idiomas: 6, contato: 3 };
 export const matVao = (i, y = 0) => { const a = i * 2 * Math.PI / N; return new THREE.Matrix4().makeRotationY(a).setPosition(-Math.sin(a) * R, y, -Math.cos(a) * R); };
 
 export function construir(capitulos, leve) {
@@ -52,6 +54,10 @@ export function construir(capitulos, leve) {
 
   const destaque = {}; // id do capítulo -> livros
   const LV = LARG - .62;
+  const placa = (cap, b, y, z) => { box('ouro', 1.16, .235, .014, 0, y, z - .008, b);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.12, .21), (() => { const t = tx.texPlaca(capitulos.find(c => c.id === cap).nav); t.anisotropy = 8; return S({ map: t, color: '#d9c7a4', metalness: .1, roughness: .55, emissive: '#fff', emissiveMap: t, emissiveIntensity: .05 }); })()); m.applyMatrix4(b.clone().multiply(T(0, y, z + .004))); cena.add(m); };
+  // área clicável de cada vão do térreo; não é desenhada
+  const vaos = Array.from({ length: N }, (_, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(LARG, 4.9), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.applyMatrix4(matVao(i).multiply(T(0, 2.45, .1))); m.updateMatrixWorld(); m.userData = { i, cap: Object.keys(VAOS).find(k => VAOS[k] === i) }; return m; });
   for (let i = 0; i < N; i++) {
     const cap = Object.keys(VAOS).find(k => VAOS[k] === i);
     for (const andar of [0, 1]) {
@@ -71,8 +77,18 @@ export function construir(capitulos, leve) {
           box('ouro', .13, .07, .012, x, y + .045, 0, b); box('papel', .11, .05, .006, x, y + .045, .006, b); add('ouro', new THREE.SphereGeometry(.018, 8, 6), b.clone().multiply(T(x, y - .06, .02)));
         }
         for (const y of [3.0, 3.62]) { box('madeira', LV, .045, .62, 0, y, -.4, b); fileira(b, -LV / 2 + .05, LV / 2 - .05, y + .022, .34, .52); }
+        placa(cap, b, 2.68, .02);
         box('papel', .5, .05, .34, -.9, 2.585, -.25, b); box('ouro', .46, .06, .3, -.88, 2.64, -.25, b);
         continue;
+      }
+      if (cap === 'diplomas' && !andar) { // parede de quadros
+        const par = new THREE.Mesh(new THREE.PlaneGeometry(LV, 3.7), S({ color: '#1f4a3c', roughness: .95 })); par.applyMatrix4(b.clone().multiply(T(0, 3.05, -.12))); cena.add(par);
+        box('madeira', LV, 1.2, .1, 0, .6, -.13, b); box('madeira', LV, .06, .16, 0, 1.22, -.1, b); box('ouro', LV, .012, .012, 0, 1.2, -.015, b);
+        for (let k = 0; k < 4; k++) { const x = (k - 1.5) * LV / 4; box('escura', LV / 4 - .1, .86, .02, x, .6, -.075, b); box('madeira', LV / 4 - .22, .74, .03, x, .6, -.065, b); }
+        const D = [.76, .55], C = [.46, .34], lugar = [[0, 2.96, D], [-.88, 2.96, D], [.88, 2.96, D], [-.44, 2.29, D], [.44, 2.29, D], [-1.135, 2.4, C], [1.135, 2.4, C], [-.55, 1.72, C], [0, 1.72, C], [.55, 1.72, C]];
+        destaque.diplomas = capitulos.find(c => c.id === cap).livros.map((d, q) => { const [x, y, [w, h]] = lugar[q], L = new Quadro(d, w, h);
+          L.casa = b.clone().multiply(T(x, y, -.09)); L.fora = new THREE.Vector3(0, 0, 1).transformDirection(b); L.g.applyMatrix4(L.casa); cena.add(L.g); return L; });
+        placa(cap, b, 3.5, -.08); box('ouro', 2.1, .035, .06, 0, 3.7, -.03, b); box('luzSuave', 2.0, .012, .03, 0, 3.68, -.03, b); continue;
       }
       if (!andar) { // armário
         box('madeira', LV, .9, .66, 0, .45, -.42, b);
@@ -91,6 +107,7 @@ export function construir(capitulos, leve) {
         for (const s of [-1, 1]) { box('ouro', .03, .5, .4, s * (tot / 2 + .05), y + .25, -.25, b); box('ouro', .2, .02, .4, s * (tot / 2 + .15), y + .01, -.25, b); }
         fileira(b, -LV / 2 + .05, -tot / 2 - .28, y, .6, .9); fileira(b, tot / 2 + .28, LV / 2 - .05, y, .6, .9);
         box('ouro', 2.1, .035, .06, 0, y + 1.055, -.03, b); box('luzSuave', 2.0, .012, .03, 0, y + 1.036, -.03, b);
+        placa(cap, b, y + 1.19, .015);
       });
     }
     // janelas altas
@@ -218,5 +235,5 @@ export function construir(capitulos, leve) {
   for (const a of [0, 1, 2, 3]) pt('#ffb070', 20, 8, Math.sin(a * Math.PI / 2 + .78) * 5.8, 3.3, Math.cos(a * Math.PI / 2 + .78) * 5.8);
   pt('#ffcf8a', 1.6, 2.4, -.72, 1.2, -.1);
   const guia = pt('#ffd09a', 0, 7, 0, 3, 0);
-  return { cena, destaque, guia, lustre, globo, feixe, passo: (t) => { tempo.value = t; voar(t); lustre.rotation.y = t * .02; globo.rotation.y = t * .12; }, po };
+  return { cena, destaque, vaos, guia, lustre, globo, feixe, passo: (t) => { tempo.value = t; voar(t); lustre.rotation.y = t * .02; globo.rotation.y = t * .12; }, po };
 }

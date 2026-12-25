@@ -36,3 +36,5 @@ Se o repositório se chamar `USUARIO.github.io`, o endereço fica sem o nome do 
 
 - Bárbara revisou os textos, inclusive glossários, resumos e sinopse.
 - O uso das capas foi confirmado com as editoras e revistas.
+
+Teclado: ← → trocam de estante (ou página, ou quadro), ↑ ↓ escolhem o livro, Enter abre, Esc guarda, 1 a 7 vão direto às seções. Os quadros da seção Diplomas são ilustrativos e saem de `src/content.js`; os logos ficam em `src/logos/`.

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { blocosDoLivro, linhaDoTempo } from './extras.js';
 import { gravura } from './gravuras.js';
+import { logo } from './logos.js';
 import { capas } from './capas.js';
 
 export const VERMELHO = '#d2281e';
@@ -240,14 +241,14 @@ export function paginas(l) {
         g.textAlign = 'center'; g.fillStyle = TINTA; let t = 68, ls; do { g.font = `${t}px ${TITULO}`; ls = quebrar(g, l.titulo, 760); t -= 2; } while (ls.length > 2); let yy = 950; for (const s of ls) { g.fillText(s, PW / 2, yy); yy += t * 1.14; }
         g.font = `38px ${TEXTO}`; yy += 12; for (const s of quebrar(g, l.sub, 740)) { g.fillText(s, PW / 2, yy); yy += 50; } g.font = `50px ${TITULO}`; g.fillText(l.periodo, PW / 2, Math.max(yy + 46, 1250)); return;
       }
-      gravura(g, l.id, PW / 2, 345, 1.35);
+      if (!logo(g, l, PW / 2, 345, 560, l.id === 'receita' ? 330 : 240)) gravura(g, l.id, PW / 2, 345, 1.35);
       g.fillStyle = TINTA; g.textAlign = 'center'; let tam = 104, ls;
       do { g.font = `${tam}px ${TITULO}`; ls = quebrar(g, l.titulo, 740); tam -= 4; } while (ls.some(s => g.measureText(s).width > 760) || ls.length > 3);
       if (ls.length > 2) { tam = Math.min(tam, 84); g.font = `${tam}px ${TITULO}`; }
       let yy = ls.length > 2 ? 660 : 700; for (const s of ls) { g.fillText(s, PW / 2, yy); yy += tam * 1.12; }
       const larg = g.measureText(ls.at(-1)).width; grifo(g, PW / 2 - larg / 2, PW / 2 + larg / 2, yy - tam * 1.12 + 30);
       g.font = `42px ${TEXTO}`; yy += 34; for (const s of quebrar(g, l.sub, 700)) { g.fillText(s, PW / 2, yy); yy += 58; }
-      g.font = `60px ${TITULO}`; g.fillText(l.periodo, PW / 2, 1160);
+      g.font = `600 54px ${TEXTO}`; g.fillText(l.periodo, PW / 2, 1160);
       g.font = `36px ${TEXTO}`; if (l.detalhe) g.fillText(l.detalhe, PW / 2, 1226); if (l.local) g.fillText(l.local, PW / 2, 1280);
       if (l.nivel) for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(PW / 2 + (k - 2) * 74, 1240, 24, 0, 7); g.lineWidth = 4; g.strokeStyle = TINTA; if (k < l.nivel) { g.fillStyle = '#a81f17'; g.fill(); } g.stroke(); }
       return;
@@ -266,4 +267,27 @@ export function paginas(l) {
   });
   return { total, fazer };
 }
+// quadros da parede: peças ilustrativas do currículo, sem selo nem assinatura, para não se passarem por diplomas
+const passe = (g, w, h, cor) => { g.fillStyle = '#e3d3b0'; g.fillRect(0, 0, w, h); g.fillStyle = '#f7efdc'; g.fillRect(46, 46, w - 92, h - 92); g.strokeStyle = cor; g.lineWidth = 7; g.strokeRect(68, 68, w - 136, h - 136); g.lineWidth = 2; g.strokeRect(80, 80, w - 160, h - 160); };
+export const texQuadro = (l, prop) => { const h = Math.round(1024 * prop); return tela(1024, h, (g) => {
+  passe(g, 1024, h, l.cor); g.textAlign = 'center'; g.fillStyle = '#241710';
+  if (!logo(g, l, 512, 172, 330, 96)) { g.font = `58px ${TITULO}`; g.fillText(l.curto, 512, 190); }
+  let t = 84, ls; do { g.font = `${t}px ${TITULO}`; ls = quebrar(g, l.titulo, 790); t -= 4; } while (ls.length > 2 || ls.some(s => g.measureText(s).width > 800));
+  g.fillStyle = '#241710'; let y = h * .5 - (ls.length - 1) * t * .56 + 10; for (const s of ls) { g.fillText(s, 512, y); y += t * 1.14; }
+  const larg = g.measureText(ls.at(-1)).width; grifo(g, 512 - larg / 2, 512 + larg / 2, y - t * 1.14 + 24);
+  g.fillStyle = '#241710'; g.font = `600 42px ${TEXTO}`; g.fillText('Bárbara Conte', 512, h - 205); g.font = `36px ${TEXTO}`; g.fillText(`${l.curto}, ${l.periodo}`, 512, h - 152); g.font = `22px ${TEXTO}`; g.fillStyle = '#6b5540'; g.fillText('Quadro ilustrativo', 512, h - 103);
+}); };
+export const texVerso = (l, prop) => { const h = Math.round(1024 * prop); return tela(1024, h, (g) => {
+  let t = 40, ls; const montar = () => l.blocos.flatMap(([k, s]) => { g.font = k === 'h' ? `600 ${t * .72}px ${TEXTO}` : `${t}px ${TEXTO}`; return quebrar(g, s.replaceAll('*', ''), 800).map((x, i) => ({ k, x, i })); });
+  const alt = () => ls.reduce((a, b) => a + (b.k === 'h' ? t * 1.5 : t * 1.3), 0); do { ls = montar(); t -= 1; } while (alt() > h - 230 && t > 20);
+  g.fillStyle = '#d9c39a'; g.fillRect(0, 0, 1024, h); g.fillStyle = '#f7efdc'; g.fillRect(60, 60, 904, h - 120); let y = (h - alt()) / 2 + t * .6;
+  for (const { k, x } of ls) { if (k === 'h') { y += t * .35; g.font = `600 ${t * .72}px ${TEXTO}`; g.fillStyle = '#a81f17'; g.fillText(x, 112, y); y += t * 1.15; } else { g.font = `${t}px ${TEXTO}`; g.fillStyle = '#241710'; g.fillText(x, 112, y); y += t * 1.3; } }
+}); };
+// placa de latão gravada com o nome da estante
+export const texPlaca = (txt) => tela(1024, 192, (g) => {
+  const d = g.createLinearGradient(0, 0, 1024, 192); [[0, '#a87a2c'], [.3, '#e6c274'], [.52, '#c99a45'], [.75, '#ecca80'], [1, '#a2742a']].forEach(([p, c]) => d.addColorStop(p, c)); g.fillStyle = d; g.fillRect(0, 0, 1024, 192);
+  g.strokeStyle = 'rgba(50,28,8,.75)'; g.lineWidth = 5; g.strokeRect(18, 18, 988, 156);
+  for (const x of [50, 974]) { g.fillStyle = '#6b4a1a'; g.beginPath(); g.arc(x, 96, 11, 0, 7); g.fill(); g.strokeStyle = '#f3dca0'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 7, 101); g.lineTo(x + 7, 91); g.stroke(); }
+  g.textAlign = 'center'; g.font = `112px ${TITULO}`; g.fillStyle = 'rgba(255,240,200,.45)'; g.fillText(txt, 512, 134.5); g.fillStyle = '#0d0401'; g.fillText(txt, 512, 132);
+});
 export const texFicha = (txt) => tela(256, 96, (g) => { g.fillStyle = '#f1e6cc'; g.fillRect(0, 0, 256, 96); g.fillStyle = '#241710'; g.textAlign = 'center'; g.font = `64px ${TITULO}`; g.fillText(txt, 128, 70); });
