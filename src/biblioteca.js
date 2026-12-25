@@ -55,7 +55,7 @@ export async function construir(capitulos, leve) {
     }
   };
 
-  const destaque = {}; let mesa; // id do capítulo -> livros
+  const destaque = {}; let mesa, pendulo; // id do capítulo -> livros
   const LV = LARG - .62;
   const placa = (cap, b, y, z) => { box('ouro', 1.16, .235, .014, 0, y, z - .008, b);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.12, .21), (() => { const t = tx.texPlaca(capitulos.find(c => c.id === cap).nav); t.anisotropy = 8; return S({ map: t, color: '#d9c7a4', metalness: .1, roughness: .55, emissive: '#fff', emissiveMap: t, emissiveIntensity: .05 }); })()); m.applyMatrix4(b.clone().multiply(T(0, y, z + .004))); cena.add(m); };
@@ -75,11 +75,16 @@ export async function construir(capitulos, leve) {
         const L = 3.2, z = -.24; add('madeira', arco(4.9, L, 3.1, 4.05, .12), b.clone().multiply(T(0, 0, z))); add('ouro', moldura(L, 3.1, 4.05, .022), b.clone().multiply(T(0, 0, z + .125)));
         box('madeira', LV, .7, .3, 0, .35, z, b); box('madeira', L + .1, .05, .34, 0, .725, z + .06, b); box('ouro', L + .1, .012, .012, 0, .725, z + .235, b);
         const vista = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.4), new THREE.MeshBasicMaterial({ map: brasilia(), color: new THREE.Color(.8, .8, .8), fog: false })); vista.applyMatrix4(b.clone().multiply(T(0, 2.4, -.74))); cena.add(vista);
-        for (const x of [-.8, .8]) box('madeira', .05, 2.0, .06, x, 2.95, z + .03, b); box('madeira', L, .32, .1, 0, 1.94, z + .05, b); for (const y of [1.79, 2.09]) box('ouro', L, .012, .012, 0, y, z + .102, b); box('madeira', L, .05, .06, 0, 3.08, z + .03, b);
+        for (const x of [-.8, .8]) box('madeira', .05, 1.5, .06, x, 3.25, z + .03, b); box('madeira', L, .1, .1, 0, 2.5, z + .05, b); box('ouro', L, .012, .012, 0, 2.455, z + .102, b); box('madeira', L, .05, .06, 0, 3.08, z + .03, b);
         const veludo = S({ color: '#7a1a1d', roughness: .85, side: THREE.DoubleSide });
         for (const s of [-1, 1]) { const c = new THREE.PlaneGeometry(.62, 3.3, 60, 30), p = c.attributes.position; for (let k = 0; k < p.count; k++) { const y = p.getY(k), u = p.getX(k) / .62 + .5, f = Math.min(1, Math.abs(y + .72) / 1.5), l = .3 + .7 * f * f; p.setXYZ(k, s * (1 - u * l) * .62, y, Math.sin(u * 40) * .035 * (.6 + .4 * f)); } c.computeVertexNormals(); const m = new THREE.Mesh(c, veludo); m.applyMatrix4(b.clone().multiply(T(s * 1.2, 2.38, -.06))); cena.add(m); box('ouro', .26, .035, .13, s * 1.72, 1.66, -.06, b); }
         box('ouro', 3.5, .03, .03, 0, 4.02, -.05, b);
-        box('ouro', 1.5, .03, .06, 0, 1.765, -.13, b); box('luzSuave', 1.42, .012, .03, 0, 1.747, -.13, b); placa(cap, b, 1.94, -.122);
+        { // placa pendurada no alto do arco por duas cordinhas; balança de leve
+          const base = new THREE.Group(), p = pendulo = new THREE.Group(), corda = S({ color: '#c8a56a', roughness: .95 }), t = tx.texPlaca('Contato'); t.anisotropy = 8; base.applyMatrix4(b.clone().multiply(T(0, 4.62, 0))); base.add(p); cena.add(base);
+          const m = (g, mat, x, y, w = 0) => { const o = new THREE.Mesh(g, mat); o.position.set(x, y, w); p.add(o); return o; };
+          const Y = -2.72; m(new THREE.BoxGeometry(1.06, .222, .018), M.ouro, 0, Y); m(new THREE.PlaneGeometry(1.02, .191), S({ map: t, color: '#d9c7a4', metalness: .1, roughness: .55, emissive: '#fff', emissiveMap: t, emissiveIntensity: .1 }), 0, Y, .0105);
+          for (const s of [-1, 1]) { m(new THREE.CylinderGeometry(.0065, .0065, 2.6, 8), corda, s * .42, -1.3, .004); m(new THREE.TorusGeometry(.015, .0055, 8, 18), M.ouro, s * .42, Y + .122, .004); m(new THREE.SphereGeometry(.0125, 12, 8), corda, s * .42, Y + .142, .004); }
+        }
         mesa = montarMesa(b, M, caixa); cena.add(mesa.raiz);
         continue;
       }
@@ -231,5 +236,5 @@ export async function construir(capitulos, leve) {
   for (const a of [0, 1, 2, 3]) pt('#ffb070', 20, 8, Math.sin(a * Math.PI / 2 + .78) * 5.8, 3.3, Math.cos(a * Math.PI / 2 + .78) * 5.8);
   pt('#ffcf8a', 1.6, 2.4, -.72, 1.2, -.1);
   const guia = pt('#ffd09a', 0, 7, 0, 3, 0);
-  return { cena, destaque, mesa, vaos, guia, lustre, globo, feixe, passo: (t) => { tempo.value = t; voar(t); lustre.rotation.y = t * .02; globo.rotation.y = t * .12; }, po };
+  return { cena, destaque, mesa, vaos, guia, lustre, globo, feixe, passo: (t) => { tempo.value = t; voar(t); lustre.rotation.y = t * .02; globo.rotation.y = t * .12; pendulo.rotation.z = Math.sin(t * 1.1) * .006 + Math.sin(t * .47) * .003; }, po };
 }
