@@ -202,10 +202,11 @@ export const capitulos = [
   });
 }
 
-// Janelas do salão: lugares de Brasília, a cidade de Bárbara. Vêm depois do Contato quando se avança com as setas.
+// Janelas do salão: Brasília vista de um ponto na Esplanada, ao lado da Catedral, em sentido horário a partir do Contato.
 export const vistas = [
-  { id: 'ponte-jk', nav: 'Ponte JK', titulo: 'Ponte JK', texto: 'Três arcos de aço cruzam a pista sobre o Lago Paranoá. O projeto é de Alexandre Chan, e a ponte foi inaugurada em 2002.' },
-  { id: 'alvorada', nav: 'Alvorada', titulo: 'Palácio da Alvorada', texto: 'Residência oficial da Presidência, desenhada por Oscar Niemeyer e inaugurada em 1958. As colunas viraram símbolo da cidade.' },
-  { id: 'museu-nacional', nav: 'Museu Nacional', titulo: 'Museu Nacional', texto: 'A cúpula de Oscar Niemeyer, aberta em 2006, tem uma rampa que sai para o ar livre e volta. Ao fundo, o Memorial JK.' },
-  { id: 'torre-de-tv', nav: 'Torre de TV', titulo: 'Torre de TV', texto: 'Projeto de Lucio Costa, com um mirante sobre o Eixo Monumental. Na frente, os jatos da Fonte Luminosa.' },
+  { id: 'alvorada', nav: 'Alvorada', titulo: 'Palácio da Alvorada', texto: 'A leste, a residência oficial da Presidência, desenhada por Oscar Niemeyer e inaugurada em 1958. As colunas viraram símbolo da cidade.' },
+  { id: 'ponte-jk', nav: 'Ponte JK', titulo: 'Ponte JK', texto: 'A sudeste, três arcos de aço cruzam a pista sobre o Lago Paranoá. O projeto é de Alexandre Chan, e a ponte foi inaugurada em 2002.' },
+  { id: 'dom-bosco', nav: 'Dom Bosco', titulo: 'Santuário Dom Bosco', texto: 'A oeste, na W3 Sul, um cubo de colunas em arco com paredes de vitral em tons de azul. O projeto é de Carlos Alberto Naves.' },
+  { id: 'torre-de-tv', nav: 'Torre de TV', titulo: 'Torre de TV', texto: 'A noroeste, o projeto de Lucio Costa, com um mirante sobre o Eixo Monumental. Na frente, os jatos da Fonte Luminosa.' },
+  { id: 'museu-nacional', nav: 'Museu Nacional', titulo: 'Museu Nacional', texto: 'Logo ao lado, a cúpula de Oscar Niemeyer, aberta em 2006, com a rampa que sai para o ar livre e volta. Ao fundo, o Memorial JK.' },
 ];
