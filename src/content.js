@@ -201,3 +201,11 @@ export const capitulos = [
     ],
   });
 }
+
+// Janelas do salão: lugares de Brasília, a cidade de Bárbara. Vêm depois do Contato quando se avança com as setas.
+export const vistas = [
+  { id: 'ponte-jk', nav: 'Ponte JK', titulo: 'Ponte JK', texto: 'Três arcos de aço cruzam a pista sobre o Lago Paranoá. O projeto é de Alexandre Chan, e a ponte foi inaugurada em 2002.' },
+  { id: 'alvorada', nav: 'Alvorada', titulo: 'Palácio da Alvorada', texto: 'Residência oficial da Presidência, desenhada por Oscar Niemeyer e inaugurada em 1958. As colunas viraram símbolo da cidade.' },
+  { id: 'museu-nacional', nav: 'Museu Nacional', titulo: 'Museu Nacional', texto: 'A cúpula de Oscar Niemeyer, aberta em 2006, tem uma rampa que sai para o ar livre e volta. Ao fundo, o Memorial JK.' },
+  { id: 'torre-de-tv', nav: 'Torre de TV', titulo: 'Torre de TV', texto: 'Projeto de Lucio Costa, com um mirante sobre o Eixo Monumental. Na frente, os jatos da Fonte Luminosa.' },
+];

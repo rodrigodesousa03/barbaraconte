@@ -4,7 +4,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { capitulos } from './content.js';
+import { capitulos, vistas } from './content.js';
 import { construir, matVao, VAOS } from './biblioteca.js';
 import { W, H } from './livro.js';
 import { plim, FRENTE } from './mesa.js';
@@ -67,6 +67,7 @@ async function iniciar() {
     if (id === 'inicio') return retrato ? { p: V(0, 6.7, 6.9), a: V(0, 5.6, -4), fov: 72 } : { p: V(0, 6.95, 6.6), a: V(0, 5.5, -4), fov: 62 };
     if (id === 'prologo') return retrato ? { p: V(.25, 2.9, 2.9), a: V(.05, 1.0, .1), fov: 56 } : { p: V(.15, 2.25, 2.5), a: V(.05, 1.0, .05), fov: 46 };
     if (id === 'diplomas') { const m = matVao(VAOS[id]), d = retrato ? clamp(2.85 / (2 * Math.tan(28 * Math.PI / 180) * vw / vh), 3.6, 5.8) : 3.45; return { p: V(retrato ? 0 : -.35, 2.5, d).applyMatrix4(m), a: V(0, retrato ? 2.35 : 2.42, 0).applyMatrix4(m), fov: retrato ? 56 : 46 }; }
+    if (ehVista(id)) { const m = matVao(VAOS[id]); return { p: V(retrato ? 0 : -.3, 2.15, retrato ? clamp(2.7 / (2 * Math.tan(28 * Math.PI / 180) * vw / vh), 3.4, 5.4) : 3.1).applyMatrix4(m), a: V(0, 2.15, 0).applyMatrix4(m), fov: retrato ? 56 : 46 }; }
     if (id === 'contato') { const m = matVao(VAOS[id]), d = FRENTE + (retrato ? clamp(2.3 / (2 * Math.tan(28 * Math.PI / 180) * vw / vh), 3, 5) : 2.45); return { p: V(retrato ? .13 : -.2, retrato ? 2.0 : 1.82, d).applyMatrix4(m), a: V(.13, retrato ? 1.3 : 1.12, FRENTE).applyMatrix4(m), fov: retrato ? 56 : 46 }; }
     const m = matVao(VAOS[id]), larg = 2;
     const fov = retrato ? 56 : 46, asp = vw / vh, d = retrato ? clamp(larg / (2 * Math.tan(fov * Math.PI / 360) * asp), 2.9, 5) : 3.15;
@@ -77,13 +78,13 @@ async function iniciar() {
   const misturar = (A, B, t) => { const x = cil(A), y = cil(B); if (x.r < .4) x.a = y.a; if (y.r < .4) y.a = x.a; const a = giro(x.a, y.a, t), r = mix(x.r, y.r, t); return V(Math.sin(a) * r, mix(x.y, y.y, t), Math.cos(a) * r); };
   const atual = { p: V(0, 13.6, 1.2), a: V(0, 3, -.6), fov: 74 };
   let viagem = null, cap = 'inicio', olhar = { x: 0, y: 0, tx: 0, ty: 0 }, mouse = { x: 0, y: 0, sx: 0, sy: 0 };
-  const ordem = ['inicio', ...capitulos.map(c => c.id)];
+  const ordem = ['inicio', ...capitulos.map(c => c.id), ...vistas.map(c => c.id)], ehVista = (id) => vistas.some(v => v.id === id);
   const partir = (id, dur) => { const b = pose(id); if (calmo) dur = 0; viagem = { a: { p: atual.p.clone(), a: atual.a.clone(), fov: atual.fov }, b, t: 0, dur }; if (!dur) { Object.assign(atual, { p: b.p, a: b.a, fov: b.fov }); viagem = null; } };
 
   // ---------- interface ----------
   const painel = $('#painel'), rotulo = $('#rotulo');
   const nav = $('#nav'); nav.innerHTML = capitulos.map(c => `<a href="#${c.id}" id="nav-${c.id}">${c.nav}</a>`).join('');
-  let sobre = null, livro = null, vizinha = null, peca = null; const nome = (id) => capitulos.find(c => c.id === id)?.nav ?? 'Início';
+  let sobre = null, livro = null, vizinha = null, peca = null; const nome = (id) => [...capitulos, ...vistas].find(c => c.id === id)?.nav ?? 'Início';
   function ir(id, dur = 2.5) {
     if (!ordem.includes(id)) id = 'inicio';
     if (livro) guardar();
@@ -92,6 +93,7 @@ async function iniciar() {
     document.getElementById('nav-' + id)?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: calmo ? 'auto' : 'smooth' });
     for (const [b, d] of [[$('#v-ant'), -1], [$('#v-prox'), 1]]) { const v = ordem[ordem.indexOf(id) + d]; b.hidden = !v || id === 'inicio'; if (v) { b.lastElementChild.textContent = nome(v); b.setAttribute('aria-label', 'Ir para ' + nome(v)); b.onclick = () => ir(v); } }
     vizinha = peca = null; $('#aviso').hidden = true;
+    if (ehVista(id)) { const v = vistas.find(x => x.id === id); $('#p-titulo').textContent = v.titulo; $('#p-texto').textContent = v.texto; $('#p-lista').replaceChildren(); }
     const c = capitulos.find(x => x.id === id);
     if (c && id !== 'contato') {
       $('#p-titulo').textContent = c.titulo; $('#p-texto').textContent = c.texto;
@@ -108,7 +110,7 @@ async function iniciar() {
     partir(id, dur); dicas();
   }
   // teclado: setas laterais trocam de estante ou de página; verticais escolhem o livro; Enter abre; Esc guarda; 1 a 7 vão direto
-  const dicas = () => { const t = livro?.quadro ? [['← →', 'quadros'], ['Enter', 'virar'], ['Esc', 'guardar']] : livro ? [['← →', 'páginas'], ['Esc', 'guardar']] : cap === 'inicio' ? [['Enter', 'entrar'], ['1 a 7', 'seções']] : cap === 'contato' ? [['↑ ↓', 'links'], ['Enter', 'tocar o sino']] : cap === 'prologo' ? [['Enter', 'abrir o livro'], ['← →', 'estantes']] : [['← →', 'estantes'], ['↑ ↓', cap === 'diplomas' ? 'quadros' : 'livros'], ['Enter', 'abrir']];
+  const dicas = () => { const t = livro?.quadro ? [['← →', 'quadros'], ['Enter', 'virar'], ['Esc', 'guardar']] : livro ? [['← →', 'páginas'], ['Esc', 'guardar']] : ehVista(cap) ? [['← →', 'janelas'], ['Esc', 'salão']] : cap === 'inicio' ? [['Enter', 'entrar'], ['1 a 7', 'seções']] : cap === 'contato' ? [['↑ ↓', 'links'], ['Enter', 'tocar o sino']] : cap === 'prologo' ? [['Enter', 'abrir o livro'], ['← →', 'estantes']] : [['← →', 'estantes'], ['↑ ↓', cap === 'diplomas' ? 'quadros' : 'livros'], ['Enter', 'abrir']];
     $('#dicas').replaceChildren(...t.map(([k, n]) => { const s = document.createElement('span'), b = document.createElement('kbd'); b.textContent = k; s.append(b, ' ' + n); return s; })); };
   nav.onclick = (e) => { const a = e.target.closest('a'); if (a) { e.preventDefault(); ir(a.hash.slice(1)); } };
   $('#marca').onclick = (e) => { e.preventDefault(); ir('inicio'); }; $('#entrar').onclick = () => ir('prologo');

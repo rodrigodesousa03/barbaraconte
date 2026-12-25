@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import * as tx from './texturas.js';
 import { Quadro } from './quadro.js';
 import { folga } from './folga.js';
-import { brasilia } from './brasilia.js';
+import { eixo, ponte, alvorada, museu, torre } from './brasilia.js';
 import { montarMesa } from './mesa.js';
 import { Livro, W, H } from './livro.js';
 const { rnd, entre } = tx;
@@ -11,7 +11,7 @@ const { rnd, entre } = tx;
 export const R = 8, N = 12, LARG = 2 * R * Math.tan(Math.PI / N);
 const PRAT = [.95, 1.62, 2.72, 3.36, 4.0], ANDAR2 = 5.3;
 // a ordem cresce para a direita de quem olha do centro do salão
-export const VAOS = { experiencia: 0, publicacoes: 10, formacao: 8, diplomas: 7, idiomas: 6, contato: 3 };
+export const VAOS = { experiencia: 0, publicacoes: 10, formacao: 8, diplomas: 7, idiomas: 6, contato: 3, 'ponte-jk': 4, alvorada: 2, 'museu-nacional': 1, 'torre-de-tv': 11 };
 export const matVao = (i, y = 0) => { const a = i * 2 * Math.PI / N; return new THREE.Matrix4().makeRotationY(a).setPosition(-Math.sin(a) * R, y, -Math.cos(a) * R); };
 
 export async function construir(capitulos, leve) {
@@ -61,6 +61,17 @@ export async function construir(capitulos, leve) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.12, .21), (() => { const t = tx.texPlaca(capitulos.find(c => c.id === cap).nav); t.anisotropy = 8; return S({ map: t, color: '#d9c7a4', metalness: .1, roughness: .55, emissive: '#fff', emissiveMap: t, emissiveIntensity: .05 }); })()); m.applyMatrix4(b.clone().multiply(T(0, y, z + .004))); cena.add(m); };
   // área clicável de cada vão do térreo; não é desenhada
   const vaos = Array.from({ length: N }, (_, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(LARG, 4.9), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.applyMatrix4(matVao(i).multiply(T(0, 2.45, .1))); m.updateMatrixWorld(); m.userData = { i, cap: Object.keys(VAOS).find(k => VAOS[k] === i) }; return m; });
+  // janela em arco com cortinas; ocupa um vão do térreo no lugar da estante
+  const janela = (b, pintar) => {
+    const L = 3.2, z = -.24; add('madeira', arco(4.9, L, 3.1, 4.05, .12), b.clone().multiply(T(0, 0, z))); add('ouro', moldura(L, 3.1, 4.05, .022), b.clone().multiply(T(0, 0, z + .125)));
+    box('madeira', LV, .7, .3, 0, .35, z, b); box('madeira', L + .1, .05, .34, 0, .725, z + .06, b); box('ouro', L + .1, .012, .012, 0, .725, z + .235, b);
+    const vista = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.4), new THREE.MeshBasicMaterial({ map: pintar(), color: new THREE.Color(.8, .8, .8), fog: false })); vista.applyMatrix4(b.clone().multiply(T(0, 2.4, -.74))); cena.add(vista);
+    for (const x of [-.8, .8]) box('madeira', .05, 1.5, .06, x, 3.25, z + .03, b); box('madeira', L, .1, .1, 0, 2.5, z + .05, b); box('ouro', L, .012, .012, 0, 2.455, z + .102, b); box('madeira', L, .05, .06, 0, 3.08, z + .03, b);
+    const veludo = S({ color: '#7a1a1d', roughness: .85, side: THREE.DoubleSide });
+    for (const s of [-1, 1]) { const c = new THREE.PlaneGeometry(.62, 3.3, 60, 30), p = c.attributes.position; for (let k = 0; k < p.count; k++) { const y = p.getY(k), u = p.getX(k) / .62 + .5, f = Math.min(1, Math.abs(y + .72) / 1.5), l = .3 + .7 * f * f; p.setXYZ(k, s * (1 - u * l) * .62, y, Math.sin(u * 40) * .035 * (.6 + .4 * f)); } c.computeVertexNormals(); const m = new THREE.Mesh(c, veludo); m.applyMatrix4(b.clone().multiply(T(s * 1.2, 2.38, -.06))); cena.add(m); box('ouro', .26, .035, .13, s * 1.72, 1.66, -.06, b); }
+    box('ouro', 3.5, .03, .03, 0, 4.02, -.05, b);
+  };
+  const paisagens = { 1: [museu, 'Museu Nacional'], 2: [alvorada, 'Palácio da Alvorada'], 4: [ponte, 'Ponte JK'], 11: [torre, 'Torre de TV'] };
   for (let i = 0; i < N; i++) {
     const cap = Object.keys(VAOS).find(k => VAOS[k] === i);
     for (const andar of [0, 1]) {
@@ -71,14 +82,10 @@ export async function construir(capitulos, leve) {
       box('escura', LARG + .4, alt, .06, 0, alt / 2, -.78, b);
       for (const s of [-1, 1]) box('escura', .06, alt, .8, s * (LV / 2 + .03), alt / 2, -.42, b);
       const prats = andar ? [.12, .78, 1.42, 2.04, 2.66] : PRAT;
+      if (paisagens[i] && !andar) { const [vista, nome] = paisagens[i]; janela(b, vista); await folga();
+        const t = tx.texPlaca(nome), m = new THREE.Mesh(new THREE.PlaneGeometry(.86, .161), S({ map: t, color: '#d9c7a4', roughness: .55, emissive: '#fff', emissiveMap: t, emissiveIntensity: .08 })); m.applyMatrix4(b.clone().multiply(T(0, .56, -.074))); cena.add(m); box('ouro', .9, .19, .012, 0, .56, -.085, b); continue; }
       if (cap === 'contato' && !andar) { // atrás da mesa da bibliotecária: janela em arco com Brasília ao entardecer
-        const L = 3.2, z = -.24; add('madeira', arco(4.9, L, 3.1, 4.05, .12), b.clone().multiply(T(0, 0, z))); add('ouro', moldura(L, 3.1, 4.05, .022), b.clone().multiply(T(0, 0, z + .125)));
-        box('madeira', LV, .7, .3, 0, .35, z, b); box('madeira', L + .1, .05, .34, 0, .725, z + .06, b); box('ouro', L + .1, .012, .012, 0, .725, z + .235, b);
-        const vista = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.4), new THREE.MeshBasicMaterial({ map: brasilia(), color: new THREE.Color(.8, .8, .8), fog: false })); vista.applyMatrix4(b.clone().multiply(T(0, 2.4, -.74))); cena.add(vista);
-        for (const x of [-.8, .8]) box('madeira', .05, 1.5, .06, x, 3.25, z + .03, b); box('madeira', L, .1, .1, 0, 2.5, z + .05, b); box('ouro', L, .012, .012, 0, 2.455, z + .102, b); box('madeira', L, .05, .06, 0, 3.08, z + .03, b);
-        const veludo = S({ color: '#7a1a1d', roughness: .85, side: THREE.DoubleSide });
-        for (const s of [-1, 1]) { const c = new THREE.PlaneGeometry(.62, 3.3, 60, 30), p = c.attributes.position; for (let k = 0; k < p.count; k++) { const y = p.getY(k), u = p.getX(k) / .62 + .5, f = Math.min(1, Math.abs(y + .72) / 1.5), l = .3 + .7 * f * f; p.setXYZ(k, s * (1 - u * l) * .62, y, Math.sin(u * 40) * .035 * (.6 + .4 * f)); } c.computeVertexNormals(); const m = new THREE.Mesh(c, veludo); m.applyMatrix4(b.clone().multiply(T(s * 1.2, 2.38, -.06))); cena.add(m); box('ouro', .26, .035, .13, s * 1.72, 1.66, -.06, b); }
-        box('ouro', 3.5, .03, .03, 0, 4.02, -.05, b);
+        janela(b, eixo);
         { // placa pendurada no alto do arco por duas cordinhas; balança de leve
           const base = new THREE.Group(), p = pendulo = new THREE.Group(), corda = S({ color: '#c8a56a', roughness: .95 }), t = tx.texPlaca('Contato'); t.anisotropy = 8; base.applyMatrix4(b.clone().multiply(T(0, 4.62, 0))); base.add(p); cena.add(base);
           const m = (g, mat, x, y, w = 0) => { const o = new THREE.Mesh(g, mat); o.position.set(x, y, w); p.add(o); return o; };
@@ -144,7 +151,7 @@ export async function construir(capitulos, leve) {
     add('ouro', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, .07, 6), new THREE.Matrix4().makeRotationY(a));
   }
   // escada de biblioteca
-  { const b = matVao(1).multiply(T(.7, 0, .55, -.17)); for (const s of [-1, 1]) box('madeira', .06, 4.2, .09, s * .28, 2.1, 0, b); for (let k = 0; k < 12; k++) box('madeira', .54, .04, .11, 0, .3 + k * .33, 0, b); }
+  { const b = matVao(9).multiply(T(.7, 0, .55, -.17)); for (const s of [-1, 1]) box('madeira', .06, 4.2, .09, s * .28, 2.1, 0, b); for (let k = 0; k < 12; k++) box('madeira', .54, .04, .11, 0, .3 + k * .33, 0, b); }
 
   // mesa redonda, luminária, globo, pilhas
   const perfil = (p, s = 40) => new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), s);
