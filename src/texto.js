@@ -6,7 +6,7 @@ export function blocos(bs) {
   for (const [t, s] of bs) { if (ul && t !== 'li') { out += '</ul>'; ul = false; } if (t === 'li' && !ul) { out += '<ul>'; ul = true; } out += t === 'h' ? `<h4>${e(s)}</h4>` : `<${t}>${rico(s)}</${t}>`; }
   return out + (ul ? '</ul>' : '');
 }
-const grau = { doutorado: 'Doutorado em Direito', letras: 'Licenciatura em Letras', mestrado: 'Mestrado Profissional em Comportamento do Consumidor', mba: 'MBA – Ciências do Consumo Aplicadas, Administração, Negócios e Marketing', publicidade: 'Graduação em Comunicação Social / Publicidade e Propaganda' };
+const grau = { doutorado: 'Doutorado em Direito', letras: 'Licenciatura em Letras', mestrado: 'Mestrado Profissional em Comportamento do Consumidor', mba: 'MBA – Ciências do Consumo Aplicadas, Administração, Negócios e Marketing', publicidade: 'Bacharelado em Comunicação Social / Publicidade e Propaganda' };
 const cheio = { faccoes: 'Facções e expansão de mercados (i)legais: lavagem de dinheiro e evasão fiscal nas organizações criminosas', desinformacao: 'Sociedade de (des)informação: direito à internet e literacia digital como combate às fake news no cenário brasileiro e português', neuro: 'Direito e neurotecnologias: neurodireitos na era digital', escrita: 'A importância da escrita ao longo dos tempos: breve história do livro' };
 // Currículo completo em HTML, gerado no build: serve a leitores de tela, buscadores, impressão e a quem não tem WebGL.
 export function curriculo() {

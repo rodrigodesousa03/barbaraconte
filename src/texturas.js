@@ -3,6 +3,7 @@ import { blocosDoLivro, linhaDoTempo } from './extras.js';
 import { gravura } from './gravuras.js';
 import { logo } from './logos.js';
 import { capas } from './capas.js';
+import { diplomas } from './diplomas.js';
 
 export const VERMELHO = '#d2281e';
 let semente = 7;
@@ -267,9 +268,10 @@ export function paginas(l) {
   });
   return { total, fazer };
 }
-// quadros da parede: peças ilustrativas do currículo, sem selo nem assinatura, para não se passarem por diplomas
+// quadros da parede: a digitalização real, quando existe; senão, uma peça ilustrativa do currículo, sem selo nem assinatura, para não se passarem por diplomas
 const passe = (g, w, h, cor) => { g.fillStyle = '#e3d3b0'; g.fillRect(0, 0, w, h); g.fillStyle = '#f7efdc'; g.fillRect(46, 46, w - 92, h - 92); g.strokeStyle = cor; g.lineWidth = 7; g.strokeRect(68, 68, w - 136, h - 136); g.lineWidth = 2; g.strokeRect(80, 80, w - 160, h - 160); };
-export const texQuadro = (l, prop) => { const h = Math.round(1024 * prop); return tela(1024, h, (g) => {
+export const texQuadro = (l, prop) => { const real = diplomas[l.id]; if (real) { const a = Math.round(1600 * prop); return tela(1600, a, (g) => g.drawImage(real, 0, 0, 1600, a)); }
+  const h = Math.round(1024 * prop); return tela(1024, h, (g) => {
   passe(g, 1024, h, l.cor); g.textAlign = 'center'; g.fillStyle = '#241710';
   if (!logo(g, l, 512, 172, 330, 96)) { g.font = `58px ${TITULO}`; g.fillText(l.curto, 512, 190); }
   let t = 84, ls; do { g.font = `${t}px ${TITULO}`; ls = quebrar(g, l.titulo, 790); t -= 4; } while (ls.length > 2 || ls.some(s => g.measureText(s).width > 800));

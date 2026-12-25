@@ -9,6 +9,7 @@ import { construir, matVao, VAOS } from './biblioteca.js';
 import { W, H } from './livro.js';
 import { carregarCapas } from './capas.js';
 import { carregarLogos } from './logos.js';
+import { carregarDiplomas } from './diplomas.js';
 
 const $ = (s) => document.querySelector(s), calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const toque = matchMedia('(pointer: coarse)').matches;
@@ -22,7 +23,7 @@ $('#copiar').onclick = async (ev) => { const b = ev.currentTarget; try { await n
 
 async function iniciar() {
   await Promise.all(['40px "Gloock"', '40px "Literata Variable"'].map(f => document.fonts.load(f, 'Bárbara'))).catch(() => {});
-  await Promise.all([carregarCapas(), carregarLogos()]); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 80))); // deixa a abertura pintar antes do trabalho pesado
+  await Promise.all([carregarCapas(), carregarLogos(), carregarDiplomas()]); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 80))); // deixa a abertura pintar antes do trabalho pesado
   const canvas = $('#cena');
   const rd = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   rd.toneMapping = THREE.ACESFilmicToneMapping; rd.toneMappingExposure = 1.05; rd.shadowMap.enabled = true; rd.shadowMap.type = THREE.PCFSoftShadowMap; rd.shadowMap.autoUpdate = false;
