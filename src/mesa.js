@@ -29,7 +29,7 @@ export function montarMesa(b, M, caixa) {
     bl(l - 1.6, .64, .03, cx, .36, .3, M.escura); bl(l - 1.78, .48, .03, cx, .37, .31);
     // poltrona
     const f = new THREE.Shape(); f.moveTo(-.29, 0); f.lineTo(-.32, .5); f.quadraticCurveTo(-.3, .74, -.13, .76); f.quadraticCurveTo(0, .84, .13, .76); f.quadraticCurveTo(.3, .74, .32, .5); f.lineTo(.29, 0); f.closePath();
-    const enc = new THREE.ExtrudeGeometry(f, { depth: .07, bevelEnabled: true, bevelSize: .035, bevelThickness: .035, bevelSegments: 5, curveSegments: 16 }), P = new THREE.Group(); P.position.set(.12, .56, -.6); P.rotation.set(-.1, .1, 0); raiz.add(P); mesh(P, enc, S({ color: '#1f4a3c', roughness: .5 }));
+    const enc = new THREE.ExtrudeGeometry(f, { depth: .07, bevelEnabled: true, bevelSize: .035, bevelThickness: .035, bevelSegments: 5, curveSegments: 16 }), P = new THREE.Group(); P.position.set(0, .56, -.6); P.rotation.set(-.1, 0, 0); raiz.add(P); mesh(P, enc, S({ color: '#1f4a3c', roughness: .5 }));
     for (const [x, y] of [[-.15, .56], [.15, .56], [0, .44], [-.15, .32], [.15, .32], [0, .66]]) mesh(P, new THREE.SphereGeometry(.014, 12, 8), M.ouro, x, y, .105);
     const pts = f.getSpacedPoints(46).filter(p => p.y > .02); for (const p of pts) mesh(P, new THREE.SphereGeometry(.0075, 8, 6), M.ouro, p.x * .97, p.y * .985 + .004, .104);
     // caneca com lápis; o vermelho é o de revisão

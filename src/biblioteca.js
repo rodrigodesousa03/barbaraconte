@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import * as tx from './texturas.js';
 import { Quadro } from './quadro.js';
 import { folga } from './folga.js';
+import { brasilia } from './brasilia.js';
 import { montarMesa } from './mesa.js';
 import { Livro, W, H } from './livro.js';
 const { rnd, entre } = tx;
@@ -70,10 +71,15 @@ export async function construir(capitulos, leve) {
       box('escura', LARG + .4, alt, .06, 0, alt / 2, -.78, b);
       for (const s of [-1, 1]) box('escura', .06, alt, .8, s * (LV / 2 + .03), alt / 2, -.42, b);
       const prats = andar ? [.12, .78, 1.42, 2.04, 2.66] : PRAT;
-      if (cap === 'contato' && !andar) { // atrás da mesa da bibliotecária: armário baixo e estantes
-        box('madeira', LV, .9, .66, 0, .45, -.42, b);
-        for (const [y, h0, h1] of [[.95, .5, .68], [1.72, .4, .52], [2.36, .38, .52], [3.0, .36, .5], [3.62, .34, .5]]) { box('madeira', LV, .045, .68, 0, y - .022, -.4, b); box('ouro', LV, .012, .012, 0, y - .022, -.055, b); fileira(b, -LV / 2 + .05, LV / 2 - .05, y, h0, h1); }
-        box('ouro', 2.1, .035, .06, 0, 1.69, -.03, b); box('luzSuave', 2.0, .012, .03, 0, 1.67, -.03, b); placa(cap, b, 1.84, .015);
+      if (cap === 'contato' && !andar) { // atrás da mesa da bibliotecária: janela em arco com Brasília ao entardecer
+        const L = 3.2, z = -.24; add('madeira', arco(4.9, L, 3.1, 4.05, .12), b.clone().multiply(T(0, 0, z))); add('ouro', moldura(L, 3.1, 4.05, .022), b.clone().multiply(T(0, 0, z + .125)));
+        box('madeira', LV, .7, .3, 0, .35, z, b); box('madeira', L + .1, .05, .34, 0, .725, z + .06, b); box('ouro', L + .1, .012, .012, 0, .725, z + .235, b);
+        const vista = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.4), new THREE.MeshBasicMaterial({ map: brasilia(), color: new THREE.Color(.8, .8, .8), fog: false })); vista.applyMatrix4(b.clone().multiply(T(0, 2.4, -.74))); cena.add(vista);
+        for (const x of [-.8, .8]) box('madeira', .05, 2.0, .06, x, 2.95, z + .03, b); box('madeira', L, .32, .1, 0, 1.94, z + .05, b); for (const y of [1.79, 2.09]) box('ouro', L, .012, .012, 0, y, z + .102, b); box('madeira', L, .05, .06, 0, 3.08, z + .03, b);
+        const veludo = S({ color: '#7a1a1d', roughness: .85, side: THREE.DoubleSide });
+        for (const s of [-1, 1]) { const c = new THREE.PlaneGeometry(.62, 3.3, 60, 30), p = c.attributes.position; for (let k = 0; k < p.count; k++) { const y = p.getY(k), u = p.getX(k) / .62 + .5, f = Math.min(1, Math.abs(y + .72) / 1.5), l = .3 + .7 * f * f; p.setXYZ(k, s * (1 - u * l) * .62, y, Math.sin(u * 40) * .035 * (.6 + .4 * f)); } c.computeVertexNormals(); const m = new THREE.Mesh(c, veludo); m.applyMatrix4(b.clone().multiply(T(s * 1.2, 2.38, -.06))); cena.add(m); box('ouro', .26, .035, .13, s * 1.72, 1.66, -.06, b); }
+        box('ouro', 3.5, .03, .03, 0, 4.02, -.05, b);
+        box('ouro', 1.5, .03, .06, 0, 1.765, -.13, b); box('luzSuave', 1.42, .012, .03, 0, 1.747, -.13, b); placa(cap, b, 1.94, -.122);
         mesa = montarMesa(b, M, caixa); cena.add(mesa.raiz);
         continue;
       }
