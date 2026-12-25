@@ -9,7 +9,7 @@ import { construir, matVao, VAOS } from './biblioteca.js';
 import { W, H } from './livro.js';
 import { carregarCapas } from './capas.js';
 import { carregarLogos } from './logos.js';
-import { carregarDiplomas } from './diplomas.js';
+import { carregarDiplomas, diplomas } from './diplomas.js';
 
 const $ = (s) => document.querySelector(s), calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const toque = matchMedia('(pointer: coarse)').matches;
@@ -44,7 +44,7 @@ async function iniciar() {
     fragmentShader: 'uniform sampler2D tDiffuse;uniform float t,f;varying vec2 u;float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23))+t)*43758.5);}void main(){vec3 c=texture2D(tDiffuse,u).rgb;vec2 q=u-.5;c*=mix(1.,1.-smoothstep(.3,.95,length(q)),.6*f);c+=(h(gl_FragCoord.xy)-.5)*.022*f;gl_FragColor=vec4(c,1.);}' }); cp.addPass(fim);
 
   // ---------- poses ----------
-  let vw = 1, vh = 1, retrato = false, dpr = Math.min(devicePixelRatio, toque ? 1.75 : 2);
+  let vw = 1, vh = 1, retrato = false, dpr = Math.min(devicePixelRatio, toque ? 1.75 : 2), fraco = false; const dprBase = dpr;
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const pose = (id) => {
     if (id === 'inicio') return retrato ? { p: V(0, 6.7, 6.9), a: V(0, 5.6, -4), fov: 72 } : { p: V(0, 6.95, 6.6), a: V(0, 5.5, -4), fov: 62 };
@@ -85,6 +85,8 @@ async function iniciar() {
       })); painel.scrollTop = 0; lista.scrollLeft = 0;
     }
     const h = id === 'inicio' ? '' : '#' + id; if (location.hash !== h) try { history.replaceState(null, '', h || location.pathname + location.search); } catch { /* arquivo local */ }
+    // os diplomas têm letra miúda: mais resolução ali, se o aparelho estiver dando conta
+    const alvo = id === 'diplomas' ? Math.min(devicePixelRatio, toque ? 2.5 : 2) : dprBase; if (!fraco && alvo !== dpr) { dpr = alvo; tela3d(); }
     partir(id, dur); dicas();
   }
   // teclado: setas laterais trocam de estante ou de página; verticais escolhem o livro; Enter abre; Esc guarda; 1 a 7 vão direto
@@ -99,7 +101,7 @@ async function iniciar() {
   let voo = 0, abre = 0, pausa = 0, lado = 0, ladoS = 0, foco0 = null; const indo = new Set();
   const temLado = () => retrato;
   function pegar(L) {
-    if (livro || indo.has(L)) return; foco0 = document.activeElement; livro = L; voo = L.voo ?? 0; abre = 0; pausa = L.dado.brochura ? 1.1 : .25; lado = ladoS = 0; L.preparar(); document.body.classList.add('lendo'); dicas(); $('#leitor').inert = false; $('#l-virar').hidden = !L.quadro; $('#l-prox').textContent = L.quadro ? 'Próximo' : 'Próxima'; $(L.quadro ? '#l-virar' : '#l-fechar').focus({ preventScroll: true }); atualizar();
+    if (livro || indo.has(L)) return; foco0 = document.activeElement; livro = L; voo = L.voo ?? 0; abre = 0; pausa = L.dado.brochura ? 1.1 : .25; lado = ladoS = 0; L.preparar(); document.body.classList.add('lendo'); dicas(); $('#leitor').inert = false; $('#l-virar').hidden = !L.quadro; $('#l-lupa').hidden = !L.real; $('#l-prox').textContent = L.quadro ? 'Próximo' : 'Próxima'; $(L.quadro ? '#l-virar' : '#l-fechar').focus({ preventScroll: true }); atualizar();
   }
   function guardar() { if (!livro) return; const L = livro; L.voo = voo; L.abre = abre; indo.add(L); livro = null; document.body.classList.remove('lendo'); $('#leitor').inert = true; foco0?.isConnected && foco0.focus({ preventScroll: true }); sobre = null; if (document.activeElement?.closest?.('#p-lista')) document.activeElement.onfocus?.(); dicas(); }
   function atualizar() {
@@ -115,6 +117,11 @@ async function iniciar() {
   const virarQuadro = () => { if (!livro?.quadro || voo < .5) return; livro.lado = 1 - livro.lado; if (calmo) livro.giro = livro.lado; atualizar(); };
   function vizinho(d) { const ls = destaque.diplomas, j = (ls.indexOf(livro) + d + ls.length) % ls.length, f = document.activeElement; if (voo < .5 || indo.has(ls[j])) return; guardar(); pegar(ls[j]); foco0 = $('#p-lista').children[j]?.firstChild; if (f?.closest?.('#leitor')) f.focus({ preventScroll: true }); }
   $('#l-virar').onclick = virarQuadro;
+  // diploma ampliado: a imagem inteira, fora do 3D; toque ou clique aproxima no ponto escolhido
+  const lupa = $('#lupa'), rolo = $('#lupa-rolo'), foto = $('#lupa-img');
+  $('#l-lupa').onclick = () => { if (!livro?.real) return; const d = livro.dado; foto.src = diplomas[d.id].src; foto.alt = `Diploma: ${d.titulo}, ${d.sub}, ${d.periodo}. Dados pessoais e assinaturas desfocados.`; lupa.classList.remove('perto'); lupa.showModal(); rolo.scrollTop = 0; rolo.scrollLeft = (rolo.scrollWidth - rolo.clientWidth) / 2; };
+  foto.onclick = (e) => { const q = foto.getBoundingClientRect(), x = (e.clientX - q.left) / q.width, y = (e.clientY - q.top) / q.height; lupa.classList.toggle('perto'); rolo.scrollLeft = x * foto.offsetWidth - rolo.clientWidth / 2; rolo.scrollTop = y * foto.offsetHeight - rolo.clientHeight / 2; };
+  $('#lupa-fechar').onclick = () => lupa.close(); rolo.onclick = (e) => { if (e.target === rolo) lupa.close(); };
   function folhear(d) {
     if (livro?.quadro) return vizinho(d);
     const L = livro; if (!L || L.vira || abre < .9) return;
@@ -153,7 +160,7 @@ async function iniciar() {
     if (u.cap) return u.cap === cap ? null : u.cap;
     if (VAOS[cap] === undefined) return null; const n = bib.vaos.length, d = (VAOS[cap] - u.i + n) % n, id = ordem[ordem.indexOf(cap) + (d <= n / 2 ? 1 : -1)]; return VAOS[id] === undefined ? null : id;
   };
-  canvas.onpointerdown = (e) => { baixo = { x: e.clientX, y: e.clientY, ox: olhar.tx, oy: olhar.ty, mov: false }; canvas.setPointerCapture(e.pointerId); };
+  canvas.onpointerdown = (e) => { baixo = { x: e.clientX, y: e.clientY, ox: olhar.tx, oy: olhar.ty, t: e.timeStamp, mov: false }; canvas.setPointerCapture(e.pointerId); };
   canvas.onpointermove = (e) => {
     if (baixo) { const dx = e.clientX - baixo.x, dy = e.clientY - baixo.y; if (Math.hypot(dx, dy) > 8) baixo.mov = true; if (baixo.mov && !livro) { olhar.tx = clamp(baixo.ox + dx / vw * 1.5, -1.3, 1.3); olhar.ty = clamp(baixo.oy + dy / vh * 1.1, -.5, .75); } }
     if (e.pointerType === 'mouse') { sobre = livro || baixo?.mov ? null : naEstante(e); vizinha = sobre || baixo?.mov ? null : vaoEm(e); rotulo.style.transform = `translate(${Math.min(e.clientX + 18, vw - 280)}px,${e.clientY + 18}px)`; canvas.style.cursor = sobre || vizinha ? 'pointer' : baixo?.mov ? 'grabbing' : livro ? 'pointer' : 'grab'; }
@@ -163,15 +170,21 @@ async function iniciar() {
     if (livro?.quadro && !b.mov) { if (voo > .5) acerto(e).intersectObject(livro.alvo, false).length ? virarQuadro() : guardar(); return; }
     if (livro) { if (b.mov) { if (Math.abs(dx) > 40) folhear(dx < 0 ? 1 : -1); return; } if (abre < .9) return;
       const larg = temLado() ? 1 : clamp(vh * .8 * 1.45 / vw, 0, .92), x = e.clientX / vw - .5; Math.abs(x) > larg / 2 ? guardar() : folhear(x > 0 ? 1 : -1); return; }
+    if (e.pointerType === 'touch' && deslize(dx, e.clientY - b.y, e.timeStamp - b.t)) return;
     if (!b.mov) { const L = naEstante(e); if (L) return pegar(L); const v = vaoEm(e); if (v) ir(v); }
   };
   canvas.onpointercancel = () => baixo = null; canvas.onpointerleave = () => { if (!baixo) sobre = vizinha = null; };
   addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mouse.x = e.clientX / vw * 2 - 1; mouse.y = e.clientY / vh * 2 - 1; } });
   const passoCap = (d) => { const i = clamp(ordem.indexOf(cap) + d, 0, ordem.length - 1); if (ordem[i] !== cap) ir(ordem[i]); };
-  addEventListener('wheel', (e) => { if (texto.open || e.target.closest?.('#painel') && painel.scrollHeight > painel.clientHeight + 2) return; const n = performance.now(); if (n < roda || Math.abs(e.deltaY) < 12) return; roda = n + (livro ? 1000 : 1300); livro ? folhear(Math.sign(e.deltaY)) : passoCap(Math.sign(e.deltaY)); }, { passive: true });
+  // no toque, um deslize rápido para o lado troca de seção; arrastar devagar continua girando a vista
+  function deslize(dx, dy, ms) { if (!retrato || livro || ms > 450 || Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.6) return false; passoCap(dx < 0 ? 1 : -1); return true; }
+  for (const el of [painel, $('#ficha'), $('#hero')]) { let t0 = null;
+    el.addEventListener('touchstart', (e) => { t0 = e.touches.length > 1 || e.target.closest('#p-lista') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp }; }, { passive: true });
+    el.addEventListener('touchend', (e) => { if (!t0) return; const f = e.changedTouches[0]; deslize(f.clientX - t0.x, f.clientY - t0.y, e.timeStamp - t0.t); t0 = null; }, { passive: true }); }
+  addEventListener('wheel', (e) => { if (texto.open || lupa.open || e.target.closest?.('#painel') && painel.scrollHeight > painel.clientHeight + 2) return; const n = performance.now(); if (n < roda || Math.abs(e.deltaY) < 12) return; roda = n + (livro ? 1000 : 1300); livro ? folhear(Math.sign(e.deltaY)) : passoCap(Math.sign(e.deltaY)); }, { passive: true });
   const escolher = (d) => { const bs = [...document.querySelectorAll(cap === 'contato' ? '#ficha a, #ficha button' : '#p-lista button')], i = bs.indexOf(document.activeElement); if (bs.length) bs[i < 0 ? (d > 0 ? 0 : bs.length - 1) : (i + d + bs.length) % bs.length].focus(); };
   addEventListener('keydown', (e) => {
-    if (texto.open || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key; document.body.classList.add('teclado');
+    if (texto.open || lupa.open || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key; document.body.classList.add('teclado');
     const lado = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[k], vert = { ArrowDown: 1, ArrowUp: -1 }[k];
     if (lado) { e.preventDefault(); livro ? folhear(lado) : passoCap(lado); }
     else if (vert) { e.preventDefault(); livro ? folhear(vert) : cap === 'inicio' ? passoCap(vert) : escolher(vert); }
@@ -184,9 +197,10 @@ async function iniciar() {
   addEventListener('pointerdown', () => document.body.classList.remove('teclado'));
 
   // ---------- tamanho ----------
+  const tela3d = () => { rd.setPixelRatio(dpr); rd.setSize(vw, vh, false); cp.setPixelRatio(dpr); cp.setSize(vw, vh); bib.po.material.uniforms.px.value = dpr * vh / 900; };
   const medir = () => {
     vw = innerWidth; vh = innerHeight; const r = retrato; retrato = vw / vh < .95; cam.aspect = vw / vh;
-    rd.setPixelRatio(dpr); rd.setSize(vw, vh, false); cp.setPixelRatio(dpr); cp.setSize(vw, vh); bib.po.material.uniforms.px.value = dpr * vh / 900;
+    tela3d();
     if (r !== retrato) lado = ladoS = 0; if (viagem) viagem.b = pose(cap); else Object.assign(atual, pose(cap)); atualizar();
   };
   const primeira = location.hash.slice(1); medir(); addEventListener('resize', medir);
@@ -217,7 +231,7 @@ async function iniciar() {
     rotulo.hidden = !(sobre || vizinha) || !!livro; if (!rotulo.hidden) { const t = sobre ? `${sobre.dado.titulo}, ${sobre.dado.periodo}` : `Ir para ${nome(vizinha)}`; if (rotulo.textContent !== t) rotulo.textContent = t; }
     bib.passo(T); fim.uniforms.t.value = calmo ? 0 : (T * 13) % 7; cp.render(dt);
     // máquinas lentas: reduz a resolução, em até dois passos
-    if (++quadros > 40 && bruto < .5) { lentos = bruto > .034 ? lentos + 1 : Math.max(0, lentos - 1); if (lentos > 45 && dpr > .8) { dpr = Math.max(.8, dpr * .72); lentos = 0; quadros = 0; medir(); } }
+    if (++quadros > 40 && bruto < .5) { lentos = bruto > .034 ? lentos + 1 : Math.max(0, lentos - 1); if (lentos > 45 && dpr > .8) { fraco = true; dpr = Math.max(.8, dpr * .72); lentos = 0; quadros = 0; medir(); } }
   }
   rd.compile(cena, cam); quadro(performance.now());
   if (!calmo) await new Promise(r => setTimeout(r, Math.max(0, 3500 - performance.now()))); // tempo mínimo para a estante se completar

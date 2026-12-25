@@ -270,7 +270,20 @@ export function paginas(l) {
 }
 // quadros da parede: a digitalização real, quando existe; senão, uma peça ilustrativa do currículo, sem selo nem assinatura, para não se passarem por diplomas
 const passe = (g, w, h, cor) => { g.fillStyle = '#e3d3b0'; g.fillRect(0, 0, w, h); g.fillStyle = '#f7efdc'; g.fillRect(46, 46, w - 92, h - 92); g.strokeStyle = cor; g.lineWidth = 7; g.strokeRect(68, 68, w - 136, h - 136); g.lineWidth = 2; g.strokeRect(80, 80, w - 160, h - 160); };
-export const texQuadro = (l, prop) => { const real = diplomas[l.id]; if (real) { const a = Math.round(1600 * prop); return tela(1600, a, (g) => g.drawImage(real, 0, 0, 1600, a)); }
+// Digitalização real: cada tamanho da textura é reduzido direto do original, com nitidez e contraste próprios, para o diploma ficar bom também de longe.
+const nivel = (real, w, h, n) => {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(real, 0, 0, w, h);
+  g.globalCompositeOperation = 'multiply'; g.globalAlpha = Math.min(1, .3 + n * .3); g.drawImage(real, 0, 0, w, h); if (n > 2) g.drawImage(real, 0, 0, w, h);
+  if (!n || w < 32) return c; const f = g.getImageData(0, 0, w, h), o = f.data, a = o.slice(), k = .22;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) for (let i = (y * w + x) * 4, e = i + 3; i < e; i++) o[i] = a[i] * (1 + 4 * k) - k * (a[i - 4] + a[i + 4] + a[i - w * 4] + a[i + w * 4]);
+  g.putImageData(f, 0, 0); return c;
+};
+const texReal = (real, prop) => {
+  let w = matchMedia('(pointer: coarse)').matches ? 1600 : 2048, h = Math.round(w * prop), n = 0; const ms = [];
+  for (;;) { ms.push(nivel(real, w, h, n++)); if (w === 1 && h === 1) break; w = Math.max(1, w >> 1); h = Math.max(1, h >> 1); }
+  const t = new THREE.CanvasTexture(ms[0]); t.colorSpace = THREE.SRGBColorSpace; t.mipmaps = ms; t.generateMipmaps = false; return t;
+};
+export const texQuadro = (l, prop) => { if (diplomas[l.id]) return texReal(diplomas[l.id], prop);
   const h = Math.round(1024 * prop); return tela(1024, h, (g) => {
   passe(g, 1024, h, l.cor); g.textAlign = 'center'; g.fillStyle = '#241710';
   if (!logo(g, l, 512, 172, 330, 96)) { g.font = `58px ${TITULO}`; g.fillText(l.curto, 512, 190); }
