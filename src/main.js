@@ -7,6 +7,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { capitulos } from './content.js';
 import { construir, matVao, VAOS } from './biblioteca.js';
 import { W, H } from './livro.js';
+import { plim, FRENTE } from './mesa.js';
 import { folga } from './folga.js';
 import { carregarCapas } from './capas.js';
 import { carregarLogos } from './logos.js';
@@ -66,9 +67,10 @@ async function iniciar() {
     if (id === 'inicio') return retrato ? { p: V(0, 6.7, 6.9), a: V(0, 5.6, -4), fov: 72 } : { p: V(0, 6.95, 6.6), a: V(0, 5.5, -4), fov: 62 };
     if (id === 'prologo') return retrato ? { p: V(.25, 2.9, 2.9), a: V(.05, 1.0, .1), fov: 56 } : { p: V(.15, 2.25, 2.5), a: V(.05, 1.0, .05), fov: 46 };
     if (id === 'diplomas') { const m = matVao(VAOS[id]), d = retrato ? clamp(2.85 / (2 * Math.tan(28 * Math.PI / 180) * vw / vh), 3.6, 5.8) : 3.45; return { p: V(retrato ? 0 : -.35, 2.5, d).applyMatrix4(m), a: V(0, retrato ? 2.35 : 2.42, 0).applyMatrix4(m), fov: retrato ? 56 : 46 }; }
-    const m = matVao(VAOS[id]), c = id === 'contato', larg = 2;
+    if (id === 'contato') { const m = matVao(VAOS[id]), d = FRENTE + (retrato ? clamp(2.3 / (2 * Math.tan(28 * Math.PI / 180) * vw / vh), 3, 5) : 2.45); return { p: V(retrato ? .13 : -.2, retrato ? 2.0 : 1.82, d).applyMatrix4(m), a: V(.13, retrato ? 1.3 : 1.12, FRENTE).applyMatrix4(m), fov: retrato ? 56 : 46 }; }
+    const m = matVao(VAOS[id]), larg = 2;
     const fov = retrato ? 56 : 46, asp = vw / vh, d = retrato ? clamp(larg / (2 * Math.tan(fov * Math.PI / 360) * asp), 2.9, 5) : 3.15;
-    return { p: V(c ? -.5 : -.35, c ? (retrato ? 2.2 : 1.9) : 2.2, d).applyMatrix4(m), a: V(c ? .2 : 0, c ? (retrato ? 2.05 : 1.62) : 2.12, 0).applyMatrix4(m), fov };
+    return { p: V(-.35, 2.2, d).applyMatrix4(m), a: V(0, 2.12, 0).applyMatrix4(m), fov };
   };
   const cil = (v) => ({ r: Math.hypot(v.x, v.z), a: Math.atan2(v.x, v.z), y: v.y });
   const giro = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
@@ -81,7 +83,7 @@ async function iniciar() {
   // ---------- interface ----------
   const painel = $('#painel'), rotulo = $('#rotulo');
   const nav = $('#nav'); nav.innerHTML = capitulos.map(c => `<a href="#${c.id}" id="nav-${c.id}">${c.nav}</a>`).join('');
-  let sobre = null, livro = null, vizinha = null; const nome = (id) => capitulos.find(c => c.id === id)?.nav ?? 'Início';
+  let sobre = null, livro = null, vizinha = null, peca = null; const nome = (id) => capitulos.find(c => c.id === id)?.nav ?? 'Início';
   function ir(id, dur = 2.5) {
     if (!ordem.includes(id)) id = 'inicio';
     if (livro) guardar();
@@ -89,7 +91,7 @@ async function iniciar() {
     for (const a of nav.children) a.toggleAttribute('aria-current', a.id === 'nav-' + id);
     document.getElementById('nav-' + id)?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: calmo ? 'auto' : 'smooth' });
     for (const [b, d] of [[$('#v-ant'), -1], [$('#v-prox'), 1]]) { const v = ordem[ordem.indexOf(id) + d]; b.hidden = !v || id === 'inicio'; if (v) { b.lastElementChild.textContent = nome(v); b.setAttribute('aria-label', 'Ir para ' + nome(v)); b.onclick = () => ir(v); } }
-    vizinha = null;
+    vizinha = peca = null; $('#aviso').hidden = true;
     const c = capitulos.find(x => x.id === id);
     if (c && id !== 'contato') {
       $('#p-titulo').textContent = c.titulo; $('#p-texto').textContent = c.texto;
@@ -106,7 +108,7 @@ async function iniciar() {
     partir(id, dur); dicas();
   }
   // teclado: setas laterais trocam de estante ou de página; verticais escolhem o livro; Enter abre; Esc guarda; 1 a 7 vão direto
-  const dicas = () => { const t = livro?.quadro ? [['← →', 'quadros'], ['Enter', 'virar'], ['Esc', 'guardar']] : livro ? [['← →', 'páginas'], ['Esc', 'guardar']] : cap === 'inicio' ? [['Enter', 'entrar'], ['1 a 7', 'seções']] : cap === 'contato' ? [['← →', 'estantes'], ['↑ ↓', 'links']] : cap === 'prologo' ? [['Enter', 'abrir o livro'], ['← →', 'estantes']] : [['← →', 'estantes'], ['↑ ↓', cap === 'diplomas' ? 'quadros' : 'livros'], ['Enter', 'abrir']];
+  const dicas = () => { const t = livro?.quadro ? [['← →', 'quadros'], ['Enter', 'virar'], ['Esc', 'guardar']] : livro ? [['← →', 'páginas'], ['Esc', 'guardar']] : cap === 'inicio' ? [['Enter', 'entrar'], ['1 a 7', 'seções']] : cap === 'contato' ? [['↑ ↓', 'links'], ['Enter', 'tocar o sino']] : cap === 'prologo' ? [['Enter', 'abrir o livro'], ['← →', 'estantes']] : [['← →', 'estantes'], ['↑ ↓', cap === 'diplomas' ? 'quadros' : 'livros'], ['Enter', 'abrir']];
     $('#dicas').replaceChildren(...t.map(([k, n]) => { const s = document.createElement('span'), b = document.createElement('kbd'); b.textContent = k; s.append(b, ' ' + n); return s; })); };
   nav.onclick = (e) => { const a = e.target.closest('a'); if (a) { e.preventDefault(); ir(a.hash.slice(1)); } };
   $('#marca').onclick = (e) => { e.preventDefault(); ir('inicio'); }; $('#entrar').onclick = () => ir('prologo');
@@ -170,6 +172,12 @@ async function iniciar() {
   const raio = new THREE.Raycaster(), pt = new THREE.Vector2(); let baixo = null, roda = 0;
   const acerto = (e) => { pt.set(e.clientX / vw * 2 - 1, 1 - e.clientY / vh * 2); raio.setFromCamera(pt, cam); return raio; };
   const naEstante = (e) => { const ls = destaque[cap]; if (!Array.isArray(ls) || viagem) return null; return acerto(e).intersectObjects(ls.map(l => l.alvo), false)[0]?.object.userData.livro ?? null; };
+  // peças da mesa: animam e acionam o link ou botão correspondente da ficha
+  const pecaEm = (e) => cap !== 'contato' || viagem ? null : acerto(e).intersectObjects(bib.mesa.alvos, false)[0]?.object.userData.peca ?? null;
+  let fimAviso; const avisar = (t) => { const a = $('#aviso'); a.textContent = t; a.hidden = false; clearTimeout(fimAviso); fimAviso = setTimeout(() => a.hidden = true, 5000); };
+  const usar = (p) => { if (p.alvo) return $(p.alvo).click(); bib.mesa.acionar(p); plim(); avisar('Plim! Bárbara atende por e-mail: use o telefone para escrever ou o carimbo para copiar o endereço.'); };
+  for (const p of bib.mesa.pecas) if (p.alvo) { const el = $(p.alvo); el.addEventListener('click', () => { bib.mesa.acionar(p); if (p.id === 'telefone') avisar('Abrindo uma mensagem para Bárbara no seu e-mail.'); if (p.id === 'carimbo') setTimeout(() => $('#copiar').textContent === 'Copiado' && avisar('E-mail copiado.'), 350); });
+    for (const [a, s] of [['pointerenter', 'pointerleave'], ['focus', 'blur']]) { el.addEventListener(a, () => peca = p); el.addEventListener(s, () => { if (peca === p) peca = null; }); } }
   // estante clicada: vai direto a ela; nos vãos sem seção, segue para o lado do clique
   const vaoEm = (e) => {
     if (livro || (viagem && cap !== 'inicio')) return null; const u = acerto(e).intersectObjects(bib.vaos, false)[0]?.object.userData; if (!u) return null;
@@ -179,7 +187,7 @@ async function iniciar() {
   canvas.onpointerdown = (e) => { baixo = { x: e.clientX, y: e.clientY, ox: olhar.tx, oy: olhar.ty, t: e.timeStamp, mov: false }; canvas.setPointerCapture(e.pointerId); };
   canvas.onpointermove = (e) => {
     if (baixo) { const dx = e.clientX - baixo.x, dy = e.clientY - baixo.y; if (Math.hypot(dx, dy) > 8) baixo.mov = true; if (baixo.mov && !livro) { olhar.tx = clamp(baixo.ox + dx / vw * 1.5, -1.3, 1.3); olhar.ty = clamp(baixo.oy + dy / vh * 1.1, -.5, .75); } }
-    if (e.pointerType === 'mouse') { sobre = livro || baixo?.mov ? null : naEstante(e); vizinha = sobre || baixo?.mov ? null : vaoEm(e); rotulo.style.transform = `translate(${Math.min(e.clientX + 18, vw - 280)}px,${e.clientY + 18}px)`; canvas.style.cursor = sobre || vizinha ? 'pointer' : baixo?.mov ? 'grabbing' : livro ? 'pointer' : 'grab'; }
+    if (e.pointerType === 'mouse') { sobre = livro || baixo?.mov ? null : naEstante(e); peca = livro || baixo?.mov ? null : pecaEm(e); vizinha = sobre || peca || baixo?.mov ? null : vaoEm(e); rotulo.style.transform = `translate(${Math.min(e.clientX + 18, vw - 280)}px,${e.clientY + 18}px)`; canvas.style.cursor = sobre || peca || vizinha ? 'pointer' : baixo?.mov ? 'grabbing' : livro ? 'pointer' : 'grab'; }
   };
   canvas.onpointerup = (e) => {
     const b = baixo; baixo = null; if (!b) return; const dx = e.clientX - b.x;
@@ -187,9 +195,9 @@ async function iniciar() {
     if (livro) { if (b.mov) { if (Math.abs(dx) > 40) folhear(dx < 0 ? 1 : -1); return; } if (abre < .9) return;
       const larg = temLado() ? 1 : clamp(vh * .8 * 1.45 / vw, 0, .92), x = e.clientX / vw - .5; Math.abs(x) > larg / 2 ? guardar() : folhear(x > 0 ? 1 : -1); return; }
     if (e.pointerType === 'touch' && deslize(dx, e.clientY - b.y, e.timeStamp - b.t)) return;
-    if (!b.mov) { const L = naEstante(e); if (L) return pegar(L); const v = vaoEm(e); if (v) ir(v); }
+    if (!b.mov) { const L = naEstante(e); if (L) return pegar(L); const q = pecaEm(e); if (q) return usar(q); const v = vaoEm(e); if (v) ir(v); }
   };
-  canvas.onpointercancel = () => baixo = null; canvas.onpointerleave = () => { if (!baixo) sobre = vizinha = null; };
+  canvas.onpointercancel = () => baixo = null; canvas.onpointerleave = () => { if (!baixo) sobre = vizinha = peca = null; };
   addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { mouse.x = e.clientX / vw * 2 - 1; mouse.y = e.clientY / vh * 2 - 1; } });
   const passoCap = (d) => { const i = clamp(ordem.indexOf(cap) + d, 0, ordem.length - 1); if (ordem[i] !== cap) ir(ordem[i]); };
   // no toque, um deslize rápido para o lado troca de seção; arrastar devagar continua girando a vista
@@ -208,7 +216,7 @@ async function iniciar() {
     else if (k === 'Home' && !livro) { e.preventDefault(); ir('inicio'); }
     else if (/^[1-7]$/.test(k)) ir(ordem[+k]);
     else if (k === 'Enter' && livro?.quadro && document.activeElement === document.body) virarQuadro();
-    else if (k === 'Enter' && !livro && document.activeElement === document.body) { if (cap === 'inicio') ir('prologo'); else if (cap === 'prologo') { e.preventDefault(); pegar(destaque.prologo[0]); } }
+    else if (k === 'Enter' && !livro && document.activeElement === document.body) { if (cap === 'inicio') ir('prologo'); else if (cap === 'prologo') { e.preventDefault(); pegar(destaque.prologo[0]); } else if (cap === 'contato') usar(bib.mesa.pecas.find(p => p.id === 'sino')); }
   });
   addEventListener('pointerdown', () => document.body.classList.remove('teclado'));
 
@@ -223,7 +231,7 @@ async function iniciar() {
   if (calmo) Object.assign(atual, pose('inicio')); else Object.assign(atual, { p: V(0, 13.6, 1.2), a: V(0, 3, -.6), fov: 74 });
 
   // ---------- quadro ----------
-  const desl = { x: 0, y: 0 }, dir = V(), eul = new THREE.Euler(0, 0, 0, 'YXZ'), gd = destaque.gaveta; let ant = performance.now(), T = 0, lentos = 0, quadros = 0, gav = 0;
+  const desl = { x: 0, y: 0 }, dir = V(), eul = new THREE.Euler(0, 0, 0, 'YXZ'); let ant = performance.now(), T = 0, lentos = 0, quadros = 0;
   const k = (v) => calmo ? 1 : 1 - Math.exp(-v * dtG); let dtG = .016;
   function quadro(agora) {
     const bruto = (agora - ant) / 1000; ant = agora; const dt = dtG = Math.min(.05, Math.max(.001, bruto)); if (!calmo) T += dt;
@@ -240,11 +248,11 @@ async function iniciar() {
     let dq = 1.2;
     if (livro) { voo = Math.min(1, voo + (calmo ? 1 : dt / 1.35)); if (voo > .9) pausa -= calmo ? 9 : dt; if (pausa <= 0) abre = Math.min(1, abre + (calmo ? 1 : dt / 1.1)); ladoS = mix(ladoS, lado, k(7)); dq = posicionar(livro, voo, abre, dt); }
     for (const L of indo) { L.abre = Math.max(0, L.abre - (calmo ? 1 : dt / .5)); if (L.abre < .35) L.voo = Math.max(0, L.voo - (calmo ? 1 : dt / 1.1)); posicionar(L, L.voo, L.abre, dt); if (!L.voo) { L.fechar(); indo.delete(L); } }
-    for (const id in destaque) if (id !== 'gaveta') for (const L of destaque[id]) if (L !== livro && !indo.has(L)) { const al = sobre === L ? 1 : 0; if (Math.abs(L.puxa - al) > .001) { L.puxa = mix(L.puxa, al, k(10)); posicionar(L, 0, 0, 0); } }
+    for (const id in destaque) for (const L of destaque[id]) if (L !== livro && !indo.has(L)) { const al = sobre === L ? 1 : 0; if (Math.abs(L.puxa - al) > .001) { L.puxa = mix(L.puxa, al, k(10)); posicionar(L, 0, 0, 0); } }
     const ov = livro ? clamp((voo - .15) * 1.6, 0, 1) * .8 : 0; veu.material.opacity = mix(veu.material.opacity, ov, k(5)); veu.visible = veu.material.opacity > .01; veu.position.z = -dq - .75; fim.uniforms.f.value = livro ? .45 : 1;
     luzLivro.intensity = mix(luzLivro.intensity, livro ? .22 : 0, k(4)); bib.feixe.visible = bib.po.visible = !livro || voo < .4;
-    gav = mix(gav, cap === 'contato' && (!viagem || viagem.t > .75) ? 1 : 0, k(3)); gd.g.position.copy(gd.p0).addScaledVector(gd.dir, gav * .34);
-    rotulo.hidden = !(sobre || vizinha) || !!livro; if (!rotulo.hidden) { const t = sobre ? `${sobre.dado.titulo}, ${sobre.dado.periodo}` : `Ir para ${nome(vizinha)}`; if (rotulo.textContent !== t) rotulo.textContent = t; }
+    if (cap === 'contato' || viagem) bib.mesa.passo(dt, peca, calmo);
+    const pr = peca && !document.activeElement?.closest?.('#ficha') && !$('#ficha:hover') ? peca : null; rotulo.hidden = !(sobre || vizinha || pr) || !!livro; if (!rotulo.hidden) { const t = sobre ? `${sobre.dado.titulo}, ${sobre.dado.periodo}` : pr ? pr.rotulo : `Ir para ${nome(vizinha)}`; if (rotulo.textContent !== t) rotulo.textContent = t; }
     bib.passo(T); fim.uniforms.t.value = calmo ? 0 : (T * 13) % 7; cp.render(dt);
     // máquinas lentas: reduz a resolução, em até dois passos
     if (++quadros > 40 && bruto < .5) { lentos = bruto > .034 ? lentos + 1 : Math.max(0, lentos - 1); if (lentos > 45 && dpr > .8) { fraco = true; dpr = Math.max(.8, dpr * .72); lentos = 0; quadros = 0; medir(); } }
@@ -254,6 +262,6 @@ async function iniciar() {
   ant = performance.now(); document.body.classList.add('pronto'); setTimeout(() => $('#espera').remove(), 1500);
   ir(primeira && ordem.includes(primeira) ? primeira : 'inicio', primeira ? 2.5 : 5.2);
   rd.setAnimationLoop(quadro);
-  window.__bib = { quadro, ir, pegar, folhear, guardar, destaque, rd, estado: () => ({ cap, voo, abre, viagem: !!viagem, par: livro?.par, vira: !!livro?.vira, total: livro?.pg.total, tri: rd.info.render.triangles }) };
+  window.__bib = { quadro, cam, mesa: bib.mesa, ir, pegar, folhear, guardar, destaque, rd, estado: () => ({ cap, voo, abre, viagem: !!viagem, par: livro?.par, vira: !!livro?.vira, total: livro?.pg.total, tri: rd.info.render.triangles }) };
 }
 iniciar().catch((e) => { console.error(e); document.body.classList.add('pronto', 'sem3d'); abrirTexto(); });

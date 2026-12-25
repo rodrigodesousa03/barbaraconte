@@ -57,6 +57,8 @@ body:is([data-cap=inicio],[data-cap=contato],.lendo) #painel,body:not([data-cap=
 #v-prox{flex-direction:row-reverse}#vizinhas svg{width:22px;height:22px;fill:none;stroke:var(--caneta);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .lendo #vizinhas{opacity:0;visibility:hidden}.lendo #dicas{bottom:auto;top:28px}
 @media(min-aspect-ratio:95/100){[data-cap=diplomas] #p-lista{display:grid;grid-template-columns:1fr 1fr;column-gap:22px}}
+@media(min-aspect-ratio:95/100){[data-cap=contato] #s-cap{background:linear-gradient(0deg,rgba(11,8,7,.85),transparent 20%),linear-gradient(90deg,rgba(11,8,7,.92),rgba(11,8,7,.72) 28%,transparent 56%)}}
+#aviso{position:fixed;right:clamp(18px,4vw,56px);top:84px;max-width:340px;padding:14px 18px;background:var(--papel);color:var(--preto);border-radius:3px;border-top:4px solid #c1221a;box-shadow:0 14px 40px rgba(0,0,0,.5);font-size:17px;line-height:1.4;z-index:5}
 .voz{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #espera{position:fixed;inset:0;overflow:hidden;z-index:9;display:grid;place-content:center;justify-items:center;gap:26px;background:radial-gradient(circle at 50% 42%,#2a1710,var(--noite) 62%);transition:opacity .9s .1s,transform 1.2s cubic-bezier(.6,0,.8,.4),visibility 0s 1.2s}
 .pronto #espera{opacity:0;transform:scale(2.6);visibility:hidden;pointer-events:none}
@@ -83,6 +85,7 @@ body:is([data-cap=inicio],[data-cap=contato],.lendo) #painel,body:not([data-cap=
 #texto p{margin:0 0 10px}#texto ul{margin:6px 0;padding-left:1.1em}#texto li{margin:5px 0}#texto em{font-style:normal;font-weight:650}
 #texto .ls{list-style:none;padding:0}#texto .ls li{padding:9px 0;border-bottom:1px solid #d9c9a8}#texto .ls strong,#texto .ls span{display:block}#texto .ls strong{font-weight:600}
 @media(max-aspect-ratio:95/100){
+ #aviso{left:18px;right:18px;top:64px;max-width:none;font-size:16px}
  /* barra única embaixo: seta, seções, seta */
  #vizinhas{left:10px;right:10px;bottom:12px;pointer-events:none}#vizinhas button{width:48px;height:48px;padding:0;justify-content:center;background:rgba(246,234,210,.12);pointer-events:auto}#vizinhas span{display:none}#v-prox{margin-left:auto}
  #nav{padding-bottom:12px}body:not([data-cap=inicio]) #nav{left:62px;right:62px;padding-inline:16px;gap:22px;mask-image:linear-gradient(90deg,transparent,#000 20px calc(100% - 20px),transparent)}

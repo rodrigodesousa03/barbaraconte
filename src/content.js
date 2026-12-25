@@ -184,7 +184,7 @@ export const capitulos = [
       { id: 'premio', lombada: 'EAD Premia', titulo: 'EAD Premia 2017', sub: 'Programa de Reconhecimento', periodo: 'Prêmio, 2017', cor: '#23263a', blocos: [['h', 'Prêmio'], ['p', '*Programa de Reconhecimento EAD Premia 2017*']] },
     ],
   },
-  { id: 'contato', nav: 'Contato', titulo: 'Contato', texto: 'A ficha está no arquivo, na gaveta de letra C.', livros: [] },
+  { id: 'contato', nav: 'Contato', titulo: 'Contato', texto: 'Na mesa da bibliotecária: o telefone escreve, o carimbo copia o e-mail e os cartões abrem os perfis.', livros: [] },
 ];
 
 // Parede de diplomas: um quadro por curso. O verso dos cinco diplomas repete o conteúdo do livro correspondente em Formação.

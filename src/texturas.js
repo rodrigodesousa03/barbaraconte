@@ -118,7 +118,7 @@ export const cortePaginas = () => tela(64, 256, (g, w, h) => {
 });
 
 // ---- Livros do currículo ----
-const TITULO = '"Gloock", Georgia, serif', TEXTO = '"Literata Variable", Georgia, serif';
+export const TITULO = '"Gloock", Georgia, serif', TEXTO = '"Literata Variable", Georgia, serif';
 
 function ajustar(g, txt, max, tam, fam) { do { g.font = `${tam}px ${fam}`; if (g.measureText(txt).width <= max) break; tam -= 2; } while (tam > 20); return tam; }
 export function quebrar(g, txt, max) {

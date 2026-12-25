@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import * as tx from './texturas.js';
 import { Quadro } from './quadro.js';
 import { folga } from './folga.js';
+import { montarMesa } from './mesa.js';
 import { Livro, W, H } from './livro.js';
 const { rnd, entre } = tx;
 
@@ -53,7 +54,7 @@ export async function construir(capitulos, leve) {
     }
   };
 
-  const destaque = {}; // id do capítulo -> livros
+  const destaque = {}; let mesa; // id do capítulo -> livros
   const LV = LARG - .62;
   const placa = (cap, b, y, z) => { box('ouro', 1.16, .235, .014, 0, y, z - .008, b);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.12, .21), (() => { const t = tx.texPlaca(capitulos.find(c => c.id === cap).nav); t.anisotropy = 8; return S({ map: t, color: '#d9c7a4', metalness: .1, roughness: .55, emissive: '#fff', emissiveMap: t, emissiveIntensity: .05 }); })()); m.applyMatrix4(b.clone().multiply(T(0, y, z + .004))); cena.add(m); };
@@ -69,18 +70,11 @@ export async function construir(capitulos, leve) {
       box('escura', LARG + .4, alt, .06, 0, alt / 2, -.78, b);
       for (const s of [-1, 1]) box('escura', .06, alt, .8, s * (LV / 2 + .03), alt / 2, -.42, b);
       const prats = andar ? [.12, .78, 1.42, 2.04, 2.66] : PRAT;
-      if (cap === 'contato' && !andar) { // arquivo de fichas
-        box('madeira', LV, 2.5, .7, 0, 1.25, -.4, b); box('madeira', LV + .1, .08, .82, 0, 2.52, -.36, b); box('madeira', LV + .1, .16, .8, 0, .08, -.36, b);
-        const cols = 8, lin = 7, w = LV / cols, h = 2.22 / lin;
-        for (let a = 0; a < cols; a++) for (let l = 0; l < lin; l++) {
-          const x = -LV / 2 + w * (a + .5), y = .22 + h * (l + .5), g = (a === 4 && l === 4);
-          if (g) { destaque.gaveta = { b, x, y, w, h }; box('escura', w - .03, h - .03, .01, x, y, -.045, b); continue; }
-          box('madeira', w - .035, h - .035, .05, x, y, -.03, b);
-          box('ouro', .13, .07, .012, x, y + .045, 0, b); box('papel', .11, .05, .006, x, y + .045, .006, b); add('ouro', new THREE.SphereGeometry(.018, 8, 6), b.clone().multiply(T(x, y - .06, .02)));
-        }
-        for (const y of [3.0, 3.62]) { box('madeira', LV, .045, .62, 0, y, -.4, b); fileira(b, -LV / 2 + .05, LV / 2 - .05, y + .022, .34, .52); }
-        placa(cap, b, 2.68, .02);
-        box('papel', .5, .05, .34, -.9, 2.585, -.25, b); box('ouro', .46, .06, .3, -.88, 2.64, -.25, b);
+      if (cap === 'contato' && !andar) { // atrás da mesa da bibliotecária: armário baixo e estantes
+        box('madeira', LV, .9, .66, 0, .45, -.42, b);
+        for (const [y, h0, h1] of [[.95, .5, .68], [1.72, .4, .52], [2.36, .38, .52], [3.0, .36, .5], [3.62, .34, .5]]) { box('madeira', LV, .045, .68, 0, y - .022, -.4, b); box('ouro', LV, .012, .012, 0, y - .022, -.055, b); fileira(b, -LV / 2 + .05, LV / 2 - .05, y, h0, h1); }
+        box('ouro', 2.1, .035, .06, 0, 1.69, -.03, b); box('luzSuave', 2.0, .012, .03, 0, 1.67, -.03, b); placa(cap, b, 1.84, .015);
+        mesa = montarMesa(b, M, caixa); cena.add(mesa.raiz);
         continue;
       }
       if (cap === 'diplomas' && !andar) { // parede de quadros
@@ -191,12 +185,6 @@ export async function construir(capitulos, leve) {
   const vit = new THREE.Mesh(new THREE.CircleGeometry(ro + .1, 64), new THREE.MeshBasicMaterial({ map: tx.vitral(), color: new THREE.Color(2, 2, 2) })); vit.rotation.x = Math.PI / 2; vit.position.y = yo - .02; cena.add(vit);
   const aro = new THREE.Mesh(new THREE.TorusGeometry(ro, .16, 10, 72), M.ouro); aro.rotation.x = Math.PI / 2; aro.position.y = yo; cena.add(aro);
 
-  // gaveta do contato
-  { const { b, x, y, w, h } = destaque.gaveta, g = new THREE.Group(), a = (mat, geo, px, py, pz) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); g.add(m); };
-    a(M.madeira, caixa(w - .035, h - .035, .05), 0, 0, 0); a(M.ouro, new THREE.BoxGeometry(.13, .09, .012), 0, .05, .03); a(new THREE.MeshStandardMaterial({ map: tx.texFicha('C'), roughness: .9 }), new THREE.PlaneGeometry(.115, .07), 0, .05, .0375); a(M.ouro, new THREE.SphereGeometry(.018, 10, 8), 0, -.06, .045);
-    for (const s of [-1, 1]) a(M.escura, caixa(.015, h - .1, .55), s * (w / 2 - .035), -.02, -.28); a(M.escura, caixa(w - .06, .015, .55), 0, -h / 2 + .035, -.28);
-    for (let k = 0; k < 26; k++) a(k % 6 === 2 ? M.ouro : M.papel, new THREE.BoxGeometry(w - .11, h - .12 + (k % 6 === 2 ? .025 : 0), .004), 0, -.01, -.05 - k * .018);
-    const base = b.clone().multiply(T(x, y, -.03)); g.applyMatrix4(base); cena.add(g); destaque.gaveta = { g, p0: g.position.clone(), dir: new THREE.Vector3(0, 0, 1).transformDirection(b) }; }
 
   // livro do prólogo sobre a mesa
   { const L = new Livro(capitulos[0].livros[0], .13, .9); L.casa = T(-.24, .905, .72, -Math.PI / 2, 0, .1); L.fora = new THREE.Vector3(0, 1, 0); L.g.applyMatrix4(L.casa); L.g.scale.setScalar(.9); cena.add(L.g); destaque.prologo = [L]; }
@@ -237,5 +225,5 @@ export async function construir(capitulos, leve) {
   for (const a of [0, 1, 2, 3]) pt('#ffb070', 20, 8, Math.sin(a * Math.PI / 2 + .78) * 5.8, 3.3, Math.cos(a * Math.PI / 2 + .78) * 5.8);
   pt('#ffcf8a', 1.6, 2.4, -.72, 1.2, -.1);
   const guia = pt('#ffd09a', 0, 7, 0, 3, 0);
-  return { cena, destaque, vaos, guia, lustre, globo, feixe, passo: (t) => { tempo.value = t; voar(t); lustre.rotation.y = t * .02; globo.rotation.y = t * .12; }, po };
+  return { cena, destaque, mesa, vaos, guia, lustre, globo, feixe, passo: (t) => { tempo.value = t; voar(t); lustre.rotation.y = t * .02; globo.rotation.y = t * .12; }, po };
 }
